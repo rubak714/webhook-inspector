@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, Literal
 
+import anyio
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, WebSocket
 from fastapi import Path as PathParam
 from fastapi.concurrency import run_in_threadpool
@@ -252,28 +253,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return
 
         async def send(queue: asyncio.Queue) -> None:
-            while (message := await queue.get()) is not None:
-                await websocket.send_json(message)
-            await websocket.close(4408, "Too slow, reconnect")
-
-        async def wait_for_close() -> None:
-            while True:
-                await websocket.receive_text()
+            # Either error means the client left mid-send; the loop below then ends too.
+            with contextlib.suppress(WebSocketDisconnect, RuntimeError):
+                while (message := await queue.get()) is not None:
+                    await websocket.send_json(message)
+                await websocket.close(4408, "Too slow, reconnect")
 
         with hub.subscribe(bin_.id) as queue:
             # Sent after subscribing, so anything stored before this is in the list API.
             await websocket.send_json({"type": "ready"})
-            tasks = [asyncio.create_task(send(queue)), asyncio.create_task(wait_for_close())]
-            try:
-                await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-            finally:
-                for task in tasks:
-                    task.cancel()
-                results = await asyncio.gather(*tasks, return_exceptions=True)
-        for result in results:
-            expected = (WebSocketDisconnect, asyncio.CancelledError, RuntimeError)
-            if isinstance(result, BaseException) and not isinstance(result, expected):
-                raise result
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(send, queue)
+                while (await websocket.receive())["type"] != "websocket.disconnect":
+                    pass
+                tasks.cancel_scope.cancel()
 
     # Pages
 
