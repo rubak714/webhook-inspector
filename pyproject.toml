@@ -1,0 +1,39 @@
+[project]
+name = "webhook-inspector"
+version = "0.1.0"
+description = "Catch, inspect, verify and forward webhooks. Self-hosted, FastAPI + SQLite."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+    "websockets>=13",
+]
+
+[project.scripts]
+webhook-inspector = "webhook_inspector.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/webhook_inspector"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"scripts/*" = ["S"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

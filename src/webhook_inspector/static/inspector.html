@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Webhook Inspector</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="24" height="24"> Webhook Inspector</a>
+    <div class="hook">
+      <label for="hook-url">Send webhooks to</label>
+      <input id="hook-url" readonly>
+      <button id="copy-hook" class="primary">Copy</button>
+    </div>
+    <span id="live" class="live" role="status">Connecting</span>
+  </header>
+
+  <div class="panes">
+    <aside>
+      <div class="bar">
+        <strong id="count"></strong>
+        <button id="open-response">Reply settings</button>
+        <button id="clear">Clear</button>
+      </div>
+      <ol id="list"></ol>
+      <button id="older" hidden>Load older requests</button>
+    </aside>
+
+    <main id="detail">
+      <section id="empty" class="empty">
+        <h1>Waiting for the first request</h1>
+        <p>Send one from a terminal to try it:</p>
+        <pre id="sample"></pre>
+        <button id="copy-sample">Copy command</button>
+      </section>
+
+      <article id="request" hidden>
+        <div class="title">
+          <span id="method" class="method"></span>
+          <code id="path"></code>
+        </div>
+        <p id="meta" class="muted"></p>
+        <div class="actions">
+          <button id="copy-curl">Copy as curl</button>
+          <a id="download" class="button" download>Download body</a>
+        </div>
+
+        <section id="query-section">
+          <h2>Query string</h2>
+          <table><tbody id="query"></tbody></table>
+        </section>
+
+        <section>
+          <div class="bar">
+            <h2>Body <span id="body-kind" class="muted"></span></h2>
+            <button id="toggle-raw">Show raw</button>
+          </div>
+          <table id="fields"><tbody></tbody></table>
+          <pre id="body"></pre>
+        </section>
+
+        <section>
+          <h2>Signature</h2>
+          <form id="verify" class="row">
+            <label>Provider
+              <select id="provider">
+                <option value="github">GitHub</option>
+                <option value="stripe">Stripe</option>
+                <option value="slack">Slack</option>
+                <option value="shopify">Shopify</option>
+                <option value="standard">Standard Webhooks</option>
+              </select>
+            </label>
+            <label class="grow">Signing secret
+              <input id="secret" type="password" autocomplete="off" required maxlength="1000">
+            </label>
+            <button>Check</button>
+          </form>
+          <p id="verdict" role="status"></p>
+        </section>
+
+        <section>
+          <h2>Headers</h2>
+          <table><tbody id="headers"></tbody></table>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <dialog id="response-dialog" aria-labelledby="response-title">
+    <form id="response-form">
+      <h2 id="response-title">Reply settings</h2>
+      <p class="muted">What senders get back. Return an error or answer slowly to test their retries.</p>
+      <div class="row">
+        <label>Status <input name="status" type="number" min="200" max="599" required></label>
+        <label>Delay in seconds <input name="delay_seconds" type="number" min="0" max="30" step="0.1" required></label>
+        <label class="grow">Type
+          <select name="content_type"><option>application/json</option><option>text/plain</option></select>
+        </label>
+      </div>
+      <label>Body <textarea name="body" rows="5" maxlength="10000"></textarea></label>
+      <p id="response-error" class="bad" role="alert"></p>
+      <div class="actions">
+        <button class="primary">Save</button>
+        <button type="button" id="response-cancel">Cancel</button>
+        <button type="button" id="delete-bin" class="danger">Delete inspector</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/static/inspector.js"></script>
+</body>
+</html>

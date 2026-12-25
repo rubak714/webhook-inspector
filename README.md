@@ -1,0 +1,107 @@
+# Webhook Inspector
+
+Get a URL, point a webhook at it, and see exactly what was sent: method, path, query string,
+headers and body, live as it arrives. Self-hosted, built with FastAPI, SQLite and plain JavaScript.
+
+![The inspector showing a Stripe event with its signature verified](docs/screenshot.png)
+
+## What it does
+
+- **Captures anything.** GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS, on the hook URL or any
+  path below it. Bodies are stored as raw bytes, so broken JSON and binary uploads are kept too.
+- **Updates live** over a WebSocket. After a dropped connection the page reconnects and fetches
+  what it missed.
+- **Checks signatures** for GitHub, Stripe, Slack, Shopify and
+  [Standard Webhooks](https://www.standardwebhooks.com/), and says why one fails. The secret is
+  used once and never stored.
+- **Forwards to your machine.** One command repeats each request, byte for byte, against
+  an app on localhost, or replays a single one.
+- **Fakes failures.** Choose the status, body and delay senders get back, to test their retries.
+- **Copies as curl**, quoted so that a hostile request cannot run anything in your shell.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer.
+
+```sh
+git clone https://github.com/rubak714/webhook-inspector.git
+cd webhook-inspector
+uv sync
+uv run webhook-inspector serve
+```
+
+Open <http://localhost:8000>, create a URL, and send something to it:
+
+```sh
+curl -X POST 'http://localhost:8000/h/<your id>/orders' -H 'Content-Type: application/json' -d '{"paid": true}'
+```
+
+Services on the internet cannot reach localhost. To receive from them, run the app on a server or
+behind a tunnel, and set `WI_PUBLIC_URL` to its public address.
+
+### Forward to a local app
+
+Pass the address of the inspector page (`/b/...`), not the hook URL:
+
+```sh
+uv run webhook-inspector forward 'http://localhost:8000/b/<your id>' --to http://localhost:3000/webhooks
+```
+
+Add `--id 42` to replay request 42 and exit.
+
+### Settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `WI_DB_PATH` | `webhooks.db` | SQLite file |
+| `WI_PUBLIC_URL` | taken from the request | Base of the URLs shown |
+| `WI_MAX_BODY_BYTES` | `1000000` | Larger bodies get a 413 and are not stored |
+| `WI_MAX_REQUESTS_PER_BIN` | `500` | The oldest are dropped above this |
+| `WI_RETENTION_DAYS` | `7` | Inspectors that receive nothing for this long are deleted |
+
+## How it works
+
+```
+sender ── any method ──▶ /h/{hook_id}/...  ──▶ SQLite ──▶ JSON API ──▶ page
+                                │                                       ▲
+                                └──────── in-memory hub ── WebSocket ───┤
+                                                                        └── forward command ──▶ your app
+```
+
+Some decisions worth knowing:
+
+- **Two IDs per inspector.** The hook URL only lets people send. Reading needs a separate, unrelated
+  ID, so giving a third party the hook URL does not show them what others sent.
+- **Everything captured is hostile.** The page only writes it with `textContent`, and a Content
+  Security Policy blocks inline scripts as a second defence. Raw bodies are only ever downloads.
+- **Nothing is missed on reconnect.** Requests are published in the order of their IDs, so asking
+  for "everything after the last ID I saw" is always complete.
+- **Limits apply while reading.** A body is refused as soon as it passes the limit, even
+  without a `Content-Length`.
+
+## Tests
+
+```sh
+uv run pytest
+```
+
+The 59 tests include the signature examples published by GitHub, Slack and Standard Webhooks, shell
+injection attempts against the generated curl command, and forwarding between two real servers
+with a restart in the middle.
+
+`scripts/bench.py` measures speed. On a 4-core cloud machine shared with the benchmark itself, 20
+senders got about 400 to 500 requests per second over three runs of 5,000. All 5,000 were pushed
+live each time, with a median delay of 17 to 25 ms and a 95th percentile of 120 to 161 ms.
+
+## Limits
+
+- Runs as one process, because live updates go through memory. Several workers would need
+  something like Redis between them.
+- There are no accounts and no rate limiting. Anyone who can open the home page can create an
+  inspector, so put it behind a login or a proxy before exposing it publicly.
+- The formatted JSON view parses numbers, so `10.00` shows as `10.0`. "Show raw" has the original.
+- The server's access log contains inspector page IDs, so treat the log as private too.
+
+## License
+
+MIT
