@@ -15,11 +15,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        env = os.environ
         return cls(
-            db_path=env.get("WI_DB_PATH", cls.db_path),
-            max_body_bytes=int(env.get("WI_MAX_BODY_BYTES", cls.max_body_bytes)),
-            max_requests_per_bin=int(env.get("WI_MAX_REQUESTS_PER_BIN", cls.max_requests_per_bin)),
-            retention_days=float(env.get("WI_RETENTION_DAYS", cls.retention_days)),
-            public_url=env.get("WI_PUBLIC_URL") or None,
+            db_path=os.environ.get("WI_DB_PATH", cls.db_path),
+            public_url=os.environ.get("WI_PUBLIC_URL"),
         )

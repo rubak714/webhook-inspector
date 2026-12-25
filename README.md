@@ -55,9 +55,9 @@ Add `--id 42` to replay request 42 and exit.
 | --- | --- | --- |
 | `WI_DB_PATH` | `webhooks.db` | SQLite file |
 | `WI_PUBLIC_URL` | taken from the request | Base of the URLs shown |
-| `WI_MAX_BODY_BYTES` | `1000000` | Larger bodies get a 413 and are not stored |
-| `WI_MAX_REQUESTS_PER_BIN` | `500` | The oldest are dropped above this |
-| `WI_RETENTION_DAYS` | `7` | Inspectors that receive nothing for this long are deleted |
+
+Bodies over 1 MB get a 413 and are not stored. Each inspector keeps its newest 500 requests, and is
+deleted after 7 days without any.
 
 ## How it works
 
@@ -104,4 +104,5 @@ live each time, with a median delay of 17 to 25 ms and a 95th percentile of 120 
 
 ## License
 
-MIT
+MIT. The guidelines in `CLAUDE.md` come from
+[andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), also MIT.

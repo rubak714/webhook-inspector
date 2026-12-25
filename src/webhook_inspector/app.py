@@ -111,12 +111,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "hook_url": f"{base}/h/{bin_.hook_id}",
             "view_url": f"{base}/b/{bin_.view_id}",
-            "created_at": bin_.created_at,
-            "limits": {
-                "max_requests": settings.max_requests_per_bin,
-                "max_body_bytes": settings.max_body_bytes,
-                "retention_days": settings.retention_days,
-            },
             "response": ResponseRule(
                 status=bin_.response_status,
                 content_type=bin_.response_type,
@@ -292,10 +286,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         found = store.bin_by_view(view_id) is not None
         page, status = ("inspector.html", 200) if found else ("missing.html", 404)
         return FileResponse(STATIC / page, status_code=status, headers=PAGE_HEADERS)
-
-    @app.get("/healthz", include_in_schema=False)
-    def health() -> dict:
-        return {"ok": True}
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

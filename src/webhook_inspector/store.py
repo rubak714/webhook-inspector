@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS bins (
     id              INTEGER PRIMARY KEY,
     hook_id         TEXT NOT NULL UNIQUE,
     view_id         TEXT NOT NULL UNIQUE,
-    created_at      REAL NOT NULL,
     last_used_at    REAL NOT NULL,
     response_status INTEGER NOT NULL DEFAULT 200,
     response_type   TEXT NOT NULL DEFAULT 'application/json',
@@ -46,7 +45,6 @@ class Bin:
     id: int
     hook_id: str
     view_id: str
-    created_at: float
     last_used_at: float
     response_status: int
     response_type: str
@@ -95,17 +93,14 @@ class Store:
             self._db.close()
 
     def create_bin(self) -> Bin:
-        now = time.time()
         # Two unrelated secrets: whoever is given the hook URL can send but not read.
         hook_id, view_id = secrets.token_hex(10), secrets.token_urlsafe(18)
         with self._lock, self._db:
-            self._db.execute(
-                "INSERT INTO bins (hook_id, view_id, created_at, last_used_at) VALUES (?, ?, ?, ?)",
-                (hook_id, view_id, now, now),
-            )
-        created = self.bin_by_view(view_id)
-        assert created is not None  # noqa: S101
-        return created
+            row = self._db.execute(
+                "INSERT INTO bins (hook_id, view_id, last_used_at) VALUES (?, ?, ?) RETURNING *",
+                (hook_id, view_id, time.time()),
+            ).fetchone()
+        return Bin(**row)
 
     def bin_by_hook(self, hook_id: str) -> Bin | None:
         return self._bin("SELECT * FROM bins WHERE hook_id = ?", hook_id)
@@ -163,7 +158,6 @@ class Store:
                 " (SELECT id FROM requests WHERE bin_id = ? ORDER BY id DESC LIMIT 1 OFFSET ?)",
                 (bin_id, bin_id, self.max_requests_per_bin),
             )
-        assert cursor.lastrowid is not None  # noqa: S101
         return Captured(
             cursor.lastrowid, now, method, path, query, headers, client, len(body), body
         )
