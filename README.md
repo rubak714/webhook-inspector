@@ -1,11 +1,22 @@
 # Webhook Inspector
 
-Get a URL, point a webhook at it, and see exactly what was sent: method, path, query string,
-headers and body, live as it arrives. Self-hosted, built with FastAPI, SQLite and plain JavaScript.
+**See exactly what a webhook sent you.** Get a URL, point a service at it, and watch every request
+arrive live: method, path, query string, headers and body.
 
-![The inspector showing a Stripe event with its signature verified](docs/screenshot.png)
+![The inspector showing a test Stripe-style event with its signature verified](docs/screenshot.png)
 
-## What it does
+## 👋 Hi, I am Rubaiya
+
+I am a Master's graduate in IT, based in Germany, with a passion for machine learning and IT
+infrastructure. Webhooks are a small but very real piece of infrastructure: one service calls
+another, and when the call goes wrong, all you often have is "it didn't work". This tool shows
+what was really sent.
+
+> **To be clear from the start:** Claude, an AI assistant, wrote the code, tests and docs in this
+> repo. I chose the project and set the direction. Who did what is in
+> [How this was built](#%EF%B8%8F-how-this-was-built-honestly).
+
+## 🧰 What it does
 
 - **Captures anything.** GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS, on the hook URL or any
   path below it. Bodies are stored as raw bytes, so broken JSON and binary uploads are kept too.
@@ -19,7 +30,7 @@ headers and body, live as it arrives. Self-hosted, built with FastAPI, SQLite an
 - **Fakes failures.** Choose the status, body and delay senders get back, to test their retries.
 - **Copies as curl**, quoted so that a hostile request cannot run anything in your shell.
 
-## Run it
+## 🚀 Run it
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer.
 
@@ -59,7 +70,7 @@ Add `--id 42` to replay request 42 and exit.
 Bodies over 1 MB get a 413 and are not stored. Each inspector keeps its newest 500 requests, and is
 deleted after 7 days without any.
 
-## How it works
+## 🗺️ How it works
 
 ```
 sender ── any method ──▶ /h/{hook_id}/...  ──▶ SQLite ──▶ JSON API ──▶ page
@@ -68,7 +79,7 @@ sender ── any method ──▶ /h/{hook_id}/...  ──▶ SQLite ──▶ 
                                                                         └── forward command ──▶ your app
 ```
 
-Some decisions worth knowing:
+Four decisions worth knowing:
 
 - **Two IDs per inspector.** The hook URL only lets people send. Reading needs a separate, unrelated
   ID, so giving a third party the hook URL does not show them what others sent.
@@ -79,7 +90,7 @@ Some decisions worth knowing:
 - **Limits apply while reading.** A body is refused as soon as it passes the limit, even
   without a `Content-Length`.
 
-## Tests
+## ✅ Tests
 
 ```sh
 uv run pytest
@@ -93,7 +104,7 @@ with a restart in the middle.
 senders got about 400 to 500 requests per second over three runs of 5,000. All 5,000 were pushed
 live each time, with a median delay of 17 to 25 ms and a 95th percentile of 120 to 161 ms.
 
-## Limits
+## 🚧 What it does not do
 
 - Runs as one process, because live updates go through memory. Several workers would need
   something like Redis between them.
@@ -102,7 +113,31 @@ live each time, with a median delay of 17 to 25 ms and a 95th percentile of 120 
 - The formatted JSON view parses numbers, so `10.00` shows as `10.0`. "Show raw" has the original.
 - The server's access log contains inspector page IDs, so treat the log as private too.
 
-## License
+## 🛠️ How this was built (honestly)
 
-MIT. The guidelines in `CLAUDE.md` come from
-[andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), also MIT.
+**Claude wrote the code, the tests and the docs.** I would rather you read that here than guess it.
+
+| Job | 🤖 Claude | 🙋 Me |
+|---|:---:|:---:|
+| Picked the project, from a public guide of weekend coding projects | | ✅ |
+| Asked for it to go further than the guide | | ✅ |
+| Chose the coding guidelines it had to follow ([CLAUDE.md](CLAUDE.md)) | | ✅ |
+| Asked for this section, so nobody has to wonder | | ✅ |
+| Chose the extra features and the design | ✅ | |
+| Wrote the code, tests and docs | ✅ | |
+| Ran the tests, the browser check and the benchmark | ✅ | |
+| Owns this repository | | ✅ |
+
+The longer version, including what came from the guide and what was added, is in
+[docs/how-this-was-built.md](docs/how-this-was-built.md).
+
+## 🙏 Thanks
+
+- The idea and the basic version come from the guide
+  [7 Coding Projects You Can Start Friday and Finish by Sunday](https://positive-bike-4d9.notion.site/7-Coding-Projects-You-Can-Start-Friday-and-Finish-by-Sunday-434d86ed222e81e2b2a5d24d654f8114).
+- The guidelines in `CLAUDE.md` come from
+  [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), MIT licensed.
+
+## 📄 License
+
+[MIT](LICENSE)
