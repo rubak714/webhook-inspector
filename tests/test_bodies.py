@@ -33,3 +33,28 @@ def test_nesting_cannot_blow_up_the_formatted_view():
     described = describe_body(body.encode(), "application/json")
     assert described["pretty"] is None or len(described["pretty"]) <= PRETTY_LIMIT
     assert described["text"] == body
+
+
+def test_multipart_form_shows_fields_and_files():
+    body = (
+        b'--b\r\nContent-Disposition: form-data; name="title"\r\n\r\nHello \xc3\xa9\r\n'
+        b'--b\r\nContent-Disposition: form-data; name="doc"; filename="a.bin"\r\n'
+        b"Content-Type: application/octet-stream\r\n\r\n\x00\x01\x02\r\n--b--\r\n"
+    )
+    described = describe_body(body, "multipart/form-data; boundary=b")
+    assert described["kind"] == "form"
+    assert described["fields"] == [("title", "Hello é"), ("doc", "file a.bin, 3 bytes")]
+
+
+@pytest.mark.parametrize(
+    ("body", "content_type"),
+    [
+        (b"hello", "multipart/form-data"),
+        (b"hello", "multipart/form-data; boundary=x"),
+        (b"--x\r\n\r\n", "multipart/form-data; boundary=x"),
+        (b"--x\r\nContent-Disposition: \xff\r\n\r\na\r\n--x--", "multipart/form-data; boundary=x"),
+        (b"--x", "multipart/form-data; boundary=\xe9\r\nX: y"),
+    ],
+)
+def test_broken_multipart_does_not_crash(body, content_type):
+    json.dumps(describe_body(body, content_type), ensure_ascii=False).encode()

@@ -5,6 +5,9 @@ import re
 from urllib.parse import parse_qsl
 
 HEX_PREVIEW_BYTES = 1024
+RAW_FORM_PREVIEW_BYTES = 10_000
+MAX_FORM_PARTS = 1000
+FORM_PARAMETER = re.compile(r'\b(name|filename)="([^"]*)"')
 
 
 # Indenting deeply nested JSON can make it hundreds of times larger, so there is a stop.
@@ -54,11 +57,38 @@ def hex_dump(data: bytes) -> str:
     return "\n".join(lines)
 
 
+def _multipart_fields(body: bytes, content_type: str) -> list[tuple[str, str]] | None:
+    """Read a multipart form. Files are shown by name and size only."""
+    boundary = re.search(r'boundary="?([^";\s]+)', content_type, re.IGNORECASE)
+    if not boundary:
+        return None
+    delimiter = b"\r\n--" + boundary[1].encode("latin-1", "replace")
+    fields = []
+    for part in (b"\r\n" + body).split(delimiter, MAX_FORM_PARTS + 1)[1 : MAX_FORM_PARTS + 1]:
+        head, _, content = part.partition(b"\r\n\r\n")
+        parameters = dict(FORM_PARAMETER.findall(head.decode("utf-8", "replace")))
+        if "name" not in parameters:
+            continue  # the closing "--", or something that is not a form field
+        if "filename" in parameters:
+            shown = f"file {parameters['filename']}, {len(content)} bytes"
+        else:
+            shown = content.decode("utf-8", "replace")
+        fields.append((parameters["name"], shown))
+    return fields or None
+
+
 def describe_body(body: bytes, content_type: str | None) -> dict:
     """Return {kind, text, pretty, fields}; kind is empty, json, form, text or binary."""
     result: dict = {"kind": "empty", "text": None, "pretty": None, "fields": None}
     if not body:
         return result
+    media_type = (content_type or "").split(";")[0].strip().lower()
+    if media_type == "multipart/form-data":
+        fields = _multipart_fields(body, content_type or "")
+        if fields:
+            shown = body[:RAW_FORM_PREVIEW_BYTES].decode("utf-8", "replace")
+            result.update(kind="form", text=shown, fields=fields)
+            return result
     try:
         text = body.decode("utf-8")
         if "\x00" in text:
@@ -68,7 +98,6 @@ def describe_body(body: bytes, content_type: str | None) -> dict:
         return result
 
     result.update(kind="text", text=text)
-    media_type = (content_type or "").split(";")[0].strip().lower()
     if media_type == "application/x-www-form-urlencoded":
         fields = parse_qsl(text, keep_blank_values=True)
         if fields:
