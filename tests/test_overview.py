@@ -25,7 +25,7 @@ def test_numbers_add_up():
         1,
         1,
     )
-    assert sum(result["per_minute"]) == 4  # the one from 500 minutes ago is outside
+    assert sum(minutes) == 4  # the one from 500 minutes ago is outside
 
 
 def test_an_empty_inspector_has_an_overview(inspector):
