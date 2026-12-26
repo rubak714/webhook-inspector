@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import sys
 
 import pytest
 from conftest import Inspector
@@ -65,18 +66,22 @@ def test_hostile_bodies_can_still_be_shown(body):
     json.dumps(described, ensure_ascii=False).encode()  # what the API has to do with it
 
 
+# On Windows, plain "bash" would start the Linux subsystem. Git brings the one people use.
+BASH = r"C:\Program Files\Git\bin\bash.exe" if sys.platform == "win32" else "bash"
+
+
 # Bash runs the generated command with a fake curl that records its arguments.
 def run_curl(tmp_path, body, headers=(), path="", method="POST"):
     request = Captured(1, 0, method, path, "", list(headers), "", len(body), body)
-    command = to_curl(request, "http://host/h/x")
     fake = tmp_path / "curl"
-    fake.write_text(
-        "#!/bin/bash\nprintf '%s\\0' \"$@\" > args\n"
-        'for a in "$@"; do [ "$a" = "@-" ] && cat > stdin; done\nexit 0\n'
+    fake.write_bytes(
+        b"#!/bin/bash\nprintf '%s\\0' \"$@\" > args\n"
+        b'for a in "$@"; do [ "$a" = "@-" ] && cat > stdin; done\nexit 0\n'
     )
     fake.chmod(0o755)
-    env = {"PATH": f"{tmp_path}:/usr/bin:/bin"}
-    subprocess.run(["bash", "-c", command], cwd=tmp_path, env=env, check=True)
+    command = 'PATH="$PWD:$PATH"\n' + to_curl(request, "http://host/h/x")
+    (tmp_path / "command.sh").write_bytes(command.encode())
+    subprocess.run([BASH, "command.sh"], cwd=tmp_path, check=True)
     args = (tmp_path / "args").read_bytes().split(b"\0")[:-1]
     stdin = tmp_path / "stdin"
     return args, stdin.read_bytes() if stdin.exists() else None
