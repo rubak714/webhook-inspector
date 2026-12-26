@@ -20,11 +20,8 @@ def test_numbers_add_up():
     assert result["repeats"] == 1
     assert result["methods"] == [("POST", 4), ("GET", 1)]
     assert result["services"] == [("Unknown sender", 4), ("GitHub", 1)]
-    assert (result["per_minute"][-1], result["per_minute"][-4], result["per_minute"][0]) == (
-        2,
-        1,
-        1,
-    )
+    minutes = result["per_minute"]
+    assert (minutes[-1], minutes[-4], minutes[0]) == (2, 1, 1)
     assert sum(minutes) == 4  # the one from 500 minutes ago is outside
 
 

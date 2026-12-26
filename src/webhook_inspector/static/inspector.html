@@ -20,14 +20,16 @@
 
   <div class="panes">
     <aside>
-      <div class="bar">
-        <strong id="count"></strong>
-        <button id="open-response">Replies</button>
-        <a id="export" class="button" download>Export</a>
-        <button id="clear">Clear</button>
+      <div class="list-head">
+        <div class="bar">
+          <strong id="count"></strong>
+          <button id="open-response">Replies</button>
+          <a id="export" class="button" download>Export</a>
+          <button id="clear">Clear</button>
+        </div>
+        <button id="open-overview" class="wide">Overview</button>
+        <input id="filter" class="wide" type="search" placeholder="Filter by method, path or sender" aria-label="Filter requests">
       </div>
-      <button id="open-overview" class="wide">Overview</button>
-      <input id="filter" class="wide" type="search" placeholder="Filter by method, path or sender" aria-label="Filter requests">
       <ol id="list"></ol>
       <button id="older" hidden>Load older requests</button>
     </aside>

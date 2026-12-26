@@ -67,7 +67,7 @@ function drawBars(list, pairs, classFor) {
   list.replaceChildren(
     ...pairs.map(([name, count]) => {
       const row = document.createElement("li");
-      const bar = text("span", "", `bar ${classFor(name)}`);
+      const bar = text("span", "", `fill ${classFor(name)}`);
       bar.style.width = `${(count / top) * 100}%`;
       const track = text("span", "", "track");
       track.append(bar);

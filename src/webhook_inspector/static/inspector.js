@@ -92,11 +92,13 @@ function renderList() {
         element("span", "target", target),
         element("span", "muted", `${formatTime(item.received_at)}, ${formatSize(item.size)}`),
       );
+      const tags = element("span", "tags");
       if (item.service) {
         const label = item.event ? `${item.service}: ${item.event}` : item.service;
-        button.append(element("span", "service", label));
+        tags.append(element("span", "service", label));
       }
-      if (item.attempt > 1) button.append(element("span", "repeat", `delivery ${item.attempt}`));
+      if (item.attempt > 1) tags.append(element("span", "repeat", `delivery ${item.attempt}`));
+      button.append(tags);
       const row = element("li");
       row.append(button);
       return row;
