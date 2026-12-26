@@ -37,7 +37,15 @@ CREATE TABLE IF NOT EXISTS requests (
 CREATE INDEX IF NOT EXISTS requests_by_bin ON requests (bin_id, id);
 """
 
-SUMMARY_COLUMNS = "id, received_at, method, path, query, headers, client, size"
+# Changes for databases that already exist. SQLite remembers how many have run.
+MIGRATIONS = [
+    """
+    ALTER TABLE requests ADD COLUMN delivery_id TEXT;
+    ALTER TABLE requests ADD COLUMN attempt INTEGER NOT NULL DEFAULT 1;
+    """,
+]
+
+SUMMARY_COLUMNS = "id, received_at, method, path, query, headers, client, size, attempt"
 
 
 @dataclass(frozen=True)
@@ -65,6 +73,7 @@ class Captured:
     client: str
     size: int
     body: bytes = b""
+    attempt: int = 1  # 2 or more when the sender delivers the same event again
 
     def header(self, name: str) -> str | None:
         name = name.lower()
@@ -87,6 +96,9 @@ class Store:
         self._db.execute("PRAGMA synchronous = NORMAL")
         self._db.execute("PRAGMA foreign_keys = ON")
         self._db.executescript(SCHEMA)
+        done = self._db.execute("PRAGMA user_version").fetchone()[0]
+        for number, change in enumerate(MIGRATIONS[done:], done + 1):
+            self._db.executescript(f"BEGIN; {change} PRAGMA user_version = {number}; COMMIT;")
 
     def close(self) -> None:
         with self._lock:
@@ -135,6 +147,7 @@ class Store:
         headers: list[tuple[str, str]],
         client: str,
         body: bytes,
+        delivery_id: str | None = None,
     ) -> Captured | None:
         """Save a request and drop the oldest ones over the limit.
 
@@ -147,11 +160,31 @@ class Store:
             )
             if touched.rowcount == 0:
                 return None
+            attempt = (
+                1
+                + self._db.execute(
+                    "SELECT coalesce(max(attempt), 0) FROM requests"
+                    " WHERE bin_id = ? AND delivery_id = ?",
+                    (bin_id, delivery_id),
+                ).fetchone()[0]
+            )
+            row = {
+                "bin_id": bin_id,
+                "received_at": now,
+                "method": method,
+                "path": path,
+                "query": query,
+                "headers": json.dumps(headers),
+                "client": client,
+                "size": len(body),
+                "body": body,
+                "delivery_id": delivery_id,
+                "attempt": attempt,
+            }
             cursor = self._db.execute(
-                "INSERT INTO requests"
-                " (bin_id, received_at, method, path, query, headers, client, size, body)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (bin_id, now, method, path, query, json.dumps(headers), client, len(body), body),
+                f"INSERT INTO requests ({', '.join(row)})"  # noqa: S608 (constants only)
+                f" VALUES ({', '.join('?' * len(row))})",
+                tuple(row.values()),
             )
             self._db.execute(
                 "DELETE FROM requests WHERE bin_id = ? AND id <="
@@ -159,7 +192,7 @@ class Store:
                 (bin_id, bin_id, self.max_requests_per_bin),
             )
         return Captured(
-            cursor.lastrowid, now, method, path, query, headers, client, len(body), body
+            cursor.lastrowid, now, method, path, query, headers, client, len(body), body, attempt
         )
 
     def list_requests(
