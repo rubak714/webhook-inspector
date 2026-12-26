@@ -1,6 +1,7 @@
 """The web app: capture route, JSON API, live WebSocket and the two pages."""
 
 import asyncio
+import base64
 import contextlib
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -214,6 +215,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> list[dict]:
         found = store.list_requests(bin_.id, limit=limit, before=before, after=after)
         return [summary(r) for r in found]
+
+    @app.get("/api/bins/{view_id}/export")
+    def export(bin_: ViewedBin) -> JSONResponse:
+        """Everything in one file. Bodies are base64, so no byte is lost."""
+        requests = [
+            {
+                **summary(captured),
+                "headers": captured.headers,
+                "body_base64": base64.b64encode(captured.body).decode(),
+            }
+            for captured in store.all_requests(bin_.id)
+        ]
+        return JSONResponse(
+            requests, headers={"Content-Disposition": 'attachment; filename="webhooks.json"'}
+        )
 
     @app.delete("/api/bins/{view_id}/requests")
     async def clear_requests(bin_: ViewedBin) -> dict:

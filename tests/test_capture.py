@@ -1,3 +1,4 @@
+import base64
 import time
 
 import pytest
@@ -115,3 +116,12 @@ def test_data_survives_a_restart(tmp_path):
     second = Store(path)
     assert second.bin_by_hook(created.hook_id) == created
     second.close()
+
+
+def test_export_holds_every_request_with_its_exact_bytes(inspector):
+    bodies = [b"first", bytes(range(256))]
+    for body in bodies:
+        inspector.client.post(inspector.hook, content=body)
+    response = inspector.client.get(f"{inspector.api}/export")
+    assert response.headers["content-disposition"].startswith("attachment")
+    assert [base64.b64decode(r["body_base64"]) for r in response.json()] == bodies

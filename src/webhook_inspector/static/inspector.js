@@ -307,6 +307,7 @@ bin = await call("");
 remember(viewId);
 $("hook-url").value = bin.hook_url;
 $("hook-url").addEventListener("focus", (event) => event.currentTarget.select());
+$("export").href = `${api}/export`;
 $("copy-hook").addEventListener("click", (event) => copy(bin.hook_url, event.currentTarget));
 const sample = `curl -X POST '${bin.hook_url}/orders?source=test' \\\n  -H 'Content-Type: application/json' \\\n  -d '{"event": "order.paid", "amount": 4200}'`;
 $("sample").textContent = sample;
