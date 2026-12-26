@@ -33,12 +33,12 @@ class Case:
     age: int
 
     def clues(self) -> dict[str, str]:
-        header = self.headers.get("X-Signature", "")
+        sent = self.headers.get("X-Signature", "(none)")[:24]
         signed = f"{self.headers['X-Timestamp']}.{self.body}".encode()
         expected = hmac.new(self.configured_secret.encode(), signed, hashlib.sha256).hexdigest()
         return {
             "Read the headers": "\n".join(f"{k}: {v[:24]}" for k, v in self.headers.items()),
-            "Compare the signatures": f"sent       {header[:24] or '(none)'}\nexpected   {expected[:24]}",
+            "Compare the signatures": f"sent       {sent}\nexpected   {expected[:24]}",
             "Look at the raw body": f"{self.body}\n{len(self.body)} bytes",
             "Ask the sender what was signed": f"{BODY}\n{len(BODY)} bytes",
             "Look at the configured secret": f"[{self.configured_secret}]",
