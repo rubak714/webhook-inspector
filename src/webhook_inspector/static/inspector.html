@@ -26,6 +26,7 @@
         <a id="export" class="button" download>Export</a>
         <button id="clear">Clear</button>
       </div>
+      <button id="open-overview" class="wide">Overview</button>
       <ol id="list"></ol>
       <button id="older" hidden>Load older requests</button>
     </aside>
@@ -36,6 +37,25 @@
         <p>Send one from a terminal to try it:</p>
         <pre id="sample"></pre>
         <button id="copy-sample">Copy command</button>
+      </section>
+
+      <section id="overview" hidden>
+        <h1>Overview</h1>
+        <dl id="tiles" class="tiles"></dl>
+        <figure>
+          <figcaption>Requests per minute, last hour <span id="minute-readout" class="muted"></span></figcaption>
+          <svg id="minutes" viewBox="0 0 600 130" role="img"></svg>
+        </figure>
+        <div class="two">
+          <figure>
+            <figcaption>Methods</figcaption>
+            <ul id="methods" class="bars"></ul>
+          </figure>
+          <figure>
+            <figcaption>Senders, going by their headers</figcaption>
+            <ul id="services" class="bars"></ul>
+          </figure>
+        </div>
       </section>
 
       <article id="request" hidden>

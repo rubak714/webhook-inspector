@@ -1,5 +1,6 @@
 // Everything shown here was written by strangers, so it only ever reaches the
 // page through textContent. There is no innerHTML in this file, on purpose.
+import { drawOverview } from "./overview.js";
 import { forget, remember } from "./recent.js";
 
 const PAGE_SIZE = 50;
@@ -14,6 +15,7 @@ let detail = null;
 let showRaw = false;
 let hasOlder = false;
 let gone = false;
+let overviewOpen = false;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -88,13 +90,21 @@ function renderList() {
     }),
   );
   if (focused) $("list").querySelector(`[data-id="${focused}"]`)?.focus();
-  $("empty").hidden = items.length > 0 || detail !== null;
+  $("open-overview").setAttribute("aria-pressed", overviewOpen);
+  showPane();
+}
+
+function showPane() {
+  $("overview").hidden = !overviewOpen;
+  $("request").hidden = overviewOpen || detail === null;
+  $("empty").hidden = overviewOpen || detail !== null || requests.size > 0;
 }
 
 function addRequests(items) {
   for (const item of items) requests.set(item.id, item);
   // Follow new arrivals only until the user picks something themselves.
-  if (selected === null && requests.size) select(Math.max(...requests.keys()));
+  if (overviewOpen) refreshOverview();
+  else if (selected === null && requests.size) select(Math.max(...requests.keys()));
   renderList();
 }
 
@@ -113,7 +123,7 @@ function reset() {
   requests.clear();
   selected = detail = null;
   hasOlder = false;
-  $("request").hidden = true;
+  if (overviewOpen) refreshOverview();
   renderList();
 }
 
@@ -122,10 +132,30 @@ $("clear").addEventListener("click", async () => {
   reset();
 });
 
+// Overview
+
+let refreshTimer = null;
+
+function refreshOverview() {
+  // A burst of requests should not cause a burst of redraws.
+  refreshTimer ??= setTimeout(async () => {
+    refreshTimer = null;
+    drawOverview(await call("/overview"), formatSize);
+  }, 250);
+}
+
+$("open-overview").addEventListener("click", async () => {
+  drawOverview(await call("/overview"), formatSize);
+  overviewOpen = true;
+  selected = null;
+  renderList();
+});
+
 // Detail
 
 async function select(id) {
   selected = id;
+  overviewOpen = false;
   renderList();
   try {
     const loaded = await call(`/requests/${id}`);
@@ -169,8 +199,7 @@ function renderBody() {
 }
 
 function renderDetail() {
-  $("empty").hidden = true;
-  $("request").hidden = false;
+  showPane();
   $("method").textContent = detail.method;
   $("method").className = `method ${detail.method}`;
   $("path").textContent = detail.path || "/";
