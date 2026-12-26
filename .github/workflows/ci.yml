@@ -33,3 +33,18 @@ jobs:
       - run: pip install uv
       - run: uv sync --locked
       - run: uv run python scripts/drill.py
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach
+      - name: A request survives a new container
+        run: |
+          curl --silent --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8000/ > /dev/null
+          new=$(curl --silent --fail -X POST http://localhost:8000/api/bins)
+          hook=$(echo "$new" | jq -r .hook_url)
+          api=$(echo "$new" | jq -r .view_url | sed 's#/b/#/api/bins/#')
+          curl --silent --fail -d hello "$hook"
+          docker compose down
+          docker compose up --detach
+          curl --silent --fail --retry 20 --retry-delay 1 --retry-all-errors "$api/requests" | jq -e 'length == 1'
