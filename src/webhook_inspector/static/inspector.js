@@ -77,6 +77,10 @@ function renderList() {
         element("span", "target", target),
         element("span", "muted", `${formatTime(item.received_at)}, ${formatSize(item.size)}`),
       );
+      if (item.service) {
+        const label = item.event ? `${item.service}: ${item.event}` : item.service;
+        button.append(element("span", "service", label));
+      }
       const row = element("li");
       row.append(button);
       return row;
@@ -174,6 +178,7 @@ function renderDetail() {
     new Date(detail.received_at * 1000).toLocaleString(),
     `from ${detail.client || "unknown"}`,
     formatSize(detail.size),
+    ...(detail.service ? [`looks like ${detail.service}`] : []),
   ].join(", ");
   $("download").href = `${api}/requests/${detail.id}/body`;
   const query = [...new URLSearchParams(detail.query)];
