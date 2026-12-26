@@ -122,9 +122,7 @@ def _explain_mismatch(request: Captured, check: Callable, secret: str) -> str:
             return False
 
     if fits(secret=secret.strip()):
-        return (
-            "The secret has a space or a line break around it. Without it, the signature matches."
-        )
+        return "The secret has a space or a line break around it. Without that, it matches."
     if fits(body=request.body.rstrip(b"\r\n")) or fits(body=request.body + b"\n"):
         return "The body gained or lost a line break at the end after it was signed."
     if any(fits(body=variant) for variant in _json_variants(request.body)):

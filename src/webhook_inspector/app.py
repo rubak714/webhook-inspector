@@ -3,7 +3,8 @@
 import asyncio
 import base64
 import contextlib
-from collections.abc import AsyncIterator
+import json
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -11,7 +12,7 @@ import anyio
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, WebSocket
 from fastapi import Path as PathParam
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import ClientDisconnect
@@ -217,18 +218,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return [summary(r) for r in found]
 
     @app.get("/api/bins/{view_id}/export")
-    def export(bin_: ViewedBin) -> JSONResponse:
+    def export(bin_: ViewedBin) -> StreamingResponse:
         """Everything in one file. Bodies are base64, so no byte is lost."""
-        requests = [
-            {
-                **summary(captured),
-                "headers": captured.headers,
-                "body_base64": base64.b64encode(captured.body).decode(),
-            }
-            for captured in store.all_requests(bin_.id)
-        ]
-        return JSONResponse(
-            requests, headers={"Content-Disposition": 'attachment; filename="webhooks.json"'}
+
+        def parts() -> Iterator[str]:
+            # One at a time: 500 requests of 1 MB should not sit in memory together.
+            separator = "["
+            for request_id in store.request_ids(bin_.id):
+                captured = store.get_request(bin_.id, request_id)
+                if captured is None:
+                    continue  # cleared while the download was running
+                item = {
+                    **summary(captured),
+                    "headers": captured.headers,
+                    "body_base64": base64.b64encode(captured.body).decode(),
+                }
+                yield separator + json.dumps(item)
+                separator = ",\n"
+            yield "[]" if separator == "[" else "]"
+
+        return StreamingResponse(
+            parts(),
+            media_type="application/json",
+            headers={"Content-Disposition": 'attachment; filename="webhooks.json"'},
         )
 
     @app.delete("/api/bins/{view_id}/requests")

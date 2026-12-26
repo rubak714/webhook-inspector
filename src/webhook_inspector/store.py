@@ -209,15 +209,13 @@ class Store:
             ).fetchall()
         return [_captured(row) for row in rows]
 
-    def all_requests(self, bin_id: int) -> list[Captured]:
-        """Every stored request of a bin with its body, oldest first."""
+    def request_ids(self, bin_id: int) -> list[int]:
+        """Oldest first."""
         with self._lock:
             rows = self._db.execute(
-                f"SELECT {SUMMARY_COLUMNS}, body FROM requests"  # noqa: S608 (constants only)
-                " WHERE bin_id = ? ORDER BY id",
-                (bin_id,),
+                "SELECT id FROM requests WHERE bin_id = ? ORDER BY id", (bin_id,)
             ).fetchall()
-        return [_captured(row) for row in rows]
+        return [row["id"] for row in rows]
 
     def get_request(self, bin_id: int, request_id: int) -> Captured | None:
         with self._lock:

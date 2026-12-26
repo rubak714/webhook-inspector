@@ -119,6 +119,7 @@ def test_data_survives_a_restart(tmp_path):
 
 
 def test_export_holds_every_request_with_its_exact_bytes(inspector):
+    assert inspector.client.get(f"{inspector.api}/export").json() == []
     bodies = [b"first", bytes(range(256))]
     for body in bodies:
         inspector.client.post(inspector.hook, content=body)
