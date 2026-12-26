@@ -81,6 +81,7 @@ function renderList() {
         const label = item.event ? `${item.service}: ${item.event}` : item.service;
         button.append(element("span", "service", label));
       }
+      if (item.attempt > 1) button.append(element("span", "repeat", `delivery ${item.attempt}`));
       const row = element("li");
       row.append(button);
       return row;
@@ -178,6 +179,7 @@ function renderDetail() {
     new Date(detail.received_at * 1000).toLocaleString(),
     `from ${detail.client || "unknown"}`,
     formatSize(detail.size),
+    ...(detail.attempt > 1 ? [`delivery ${detail.attempt} of the same event`] : []),
     ...(detail.service ? [`looks like ${detail.service}`] : []),
   ].join(", ");
   $("download").href = `${api}/requests/${detail.id}/body`;

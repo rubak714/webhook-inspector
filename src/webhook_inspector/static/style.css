@@ -10,6 +10,8 @@
   --selected: light-dark(#e3efeb, #22322c);
   --tag: light-dark(#ece7fb, #2f2850);
   --on-tag: light-dark(#4b32ad, #c9bdf9);
+  --warn: light-dark(#fdeccb, #46340d);
+  --on-warn: light-dark(#7a4a00, #f3cd82);
   --good: light-dark(#17713f, #7fd6a0);
   --bad: light-dark(#a8321f, #ff9d8a);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -78,6 +80,7 @@ aside > .bar { position: sticky; top: 0; background: var(--bg); padding: 0.7rem 
 .item .muted { grid-column: 2; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .item .service { grid-column: 2; justify-self: start; }
 .service, .repeat { font-size: 0.8rem; border-radius: 99px; padding: 0 0.55rem; background: var(--tag); color: var(--on-tag); overflow-wrap: anywhere; }
+.item .repeat { grid-column: 2; justify-self: start; background: var(--warn); color: var(--on-warn); }
 
 .method { font-family: var(--mono); font-weight: 600; font-size: 0.87rem; color: var(--muted); }
 .GET, .HEAD { color: light-dark(#1f5fa8, #8fc0f5); }
