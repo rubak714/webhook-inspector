@@ -127,6 +127,16 @@ $("list").addEventListener("click", (event) => {
 
 $("filter").addEventListener("input", renderList);
 
+// Up and down move through the list like in a mail program.
+$("list").addEventListener("keydown", (event) => {
+  const step = { ArrowDown: "nextElementSibling", ArrowUp: "previousElementSibling" }[event.key];
+  const target = step && event.target.closest("li")?.[step]?.querySelector("button");
+  if (!target) return;
+  event.preventDefault();
+  target.focus();
+  select(Number(target.dataset.id));
+});
+
 $("older").addEventListener("click", async () => {
   const items = await call(`/requests?limit=${PAGE_SIZE}&before=${Math.min(...requests.keys())}`);
   hasOlder = items.length === PAGE_SIZE;
