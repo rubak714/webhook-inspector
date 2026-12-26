@@ -16,6 +16,7 @@ let showRaw = false;
 let hasOlder = false;
 let gone = false;
 let overviewOpen = false;
+let unseen = 0; // requests that arrived while the tab was in the background
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -325,7 +326,10 @@ function connect(attempt = 0) {
 
   socket.addEventListener("message", async (event) => {
     const message = JSON.parse(event.data);
-    if (message.type === "request") addRequests([message.request]);
+    if (message.type === "request") {
+      addRequests([message.request]);
+      if (document.hidden) document.title = `(${++unseen}) Webhook Inspector`;
+    }
     if (message.type === "cleared") reset();
     if (message.type === "deleted") leave();
     if (message.type === "ready") {
@@ -341,6 +345,12 @@ function connect(attempt = 0) {
     setTimeout(() => connect(attempt + 1), Math.min(500 * 2 ** attempt, 15000));
   });
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  unseen = 0;
+  document.title = "Webhook Inspector";
+});
 
 async function catchUp() {
   if (!requests.size) {
