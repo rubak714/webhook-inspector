@@ -127,7 +127,7 @@ live each time, with a median delay of 17 to 25 ms and a 95th percentile of 120 
 | Owns this repository | | ✅ |
 
 The longer version, including what came from the guide and what was added, is in
-[docs/how-this-was-built.md](docs/how-this-was-built.md).
+[docs/AI_ASSISTANCE.md](docs/AI_ASSISTANCE.md).
 
 ## 🙏 Thanks
 
