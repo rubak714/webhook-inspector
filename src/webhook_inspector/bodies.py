@@ -1,9 +1,15 @@
 """Turn raw body bytes into something readable, without ever trusting Content-Type."""
 
 import json
+import re
 from urllib.parse import parse_qsl
 
 HEX_PREVIEW_BYTES = 1024
+
+
+# Indenting deeply nested JSON can make it hundreds of times larger, so there is a stop.
+PRETTY_LIMIT = 5_000_000
+JSON_TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{},:]|[^\s\[\]{},:"]+')
 
 
 def _reject_constant(name: str) -> None:
@@ -11,18 +17,32 @@ def _reject_constant(name: str) -> None:
 
 
 def _pretty_json(text: str) -> str | None:
+    """Indent JSON by moving whitespace only, so every number and escape stays as it was sent."""
     try:
-        value = json.loads(text, parse_constant=_reject_constant)
-        if not isinstance(value, dict | list):
-            return None
-        pretty = json.dumps(value, indent=2, ensure_ascii=False)
-        try:
-            pretty.encode()
-        except UnicodeEncodeError:  # a lone surrogate such as "\ud800"
-            pretty = json.dumps(value, indent=2)
-        return pretty
+        value = json.loads(text, parse_constant=_reject_constant, parse_int=str, parse_float=str)
     except (ValueError, RecursionError):
         return None
+    if not isinstance(value, dict | list):
+        return None
+    parts, size, depth, previous = [], 0, 0, ""
+    for lexeme in JSON_TOKEN.findall(text):
+        if lexeme in "]}":
+            depth -= 1
+            piece = lexeme if previous in ("[", "{") else "\n" + "  " * depth + lexeme
+        elif previous in ("[", "{", ","):
+            piece = "\n" + "  " * depth + lexeme
+        else:
+            piece = lexeme
+        if lexeme in "[{":
+            depth += 1
+        elif lexeme == ":":
+            piece = ": "
+        size += len(piece)
+        if size > PRETTY_LIMIT:
+            return None
+        parts.append(piece)
+        previous = lexeme
+    return "".join(parts)
 
 
 def hex_dump(data: bytes) -> str:
