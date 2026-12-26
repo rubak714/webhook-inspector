@@ -123,3 +123,25 @@ def test_verify_endpoint_uses_the_captured_bytes(inspector):
     url = f"{inspector.api}/requests/{latest['id']}/verify"
     result = inspector.client.post(url, json={"provider": "stripe", "secret": "s3cret"}).json()
     assert result["valid"], result
+
+
+def github(signed: bytes, arrived: bytes, secret: str = "s3cret") -> Captured:
+    digest = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    return request(arrived, {"X-Hub-Signature-256": f"sha256={digest}"})
+
+
+@pytest.mark.parametrize(
+    ("signed", "arrived", "typed_secret", "explanation"),
+    [
+        (b'{"a":1}', b'{"a":1}', "s3cret\n", "space or a line break around"),
+        (b'{"a":1}', b'{"a":1}\n', "s3cret", "line break at the end"),
+        (b'{"a":1}\n', b'{"a":1}', "s3cret", "line break at the end"),
+        (b'{"a":1,"b":"\xc3\xa9"}', b'{"a": 1, "b": "\\u00e9"}', "s3cret", "different spacing"),
+        (b'{"a":1}', b'{"a":2}', "s3cret", "does not match this secret and body"),
+        (b"[" * 5000, b"[" * 5001, "s3cret", "does not match this secret and body"),
+    ],
+)
+def test_the_usual_mistakes_are_named(signed, arrived, typed_secret, explanation):
+    verdict = verify(github(signed, arrived), "github", typed_secret)
+    assert not verdict.valid
+    assert explanation in verdict.reason

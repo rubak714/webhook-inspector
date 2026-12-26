@@ -7,8 +7,9 @@ import base64
 import binascii
 import hashlib
 import hmac
-from collections.abc import Callable
-from dataclasses import dataclass
+import json
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, replace
 
 from .store import Captured
 
@@ -101,11 +102,45 @@ def detect_provider(request: Captured) -> str | None:
     return next((p for p, (header, _) in PROVIDERS.items() if request.header(header)), None)
 
 
+def _json_variants(body: bytes) -> Iterator[bytes]:
+    try:
+        value = json.loads(body)
+        yield json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()
+        yield json.dumps(value).encode()
+        yield json.dumps(value, indent=2, ensure_ascii=False).encode()
+    except (ValueError, RecursionError):
+        return
+
+
+def _explain_mismatch(request: Captured, check: Callable, secret: str) -> str:
+    """Try the usual mistakes one by one and name the one that makes the signature fit."""
+
+    def fits(body: bytes = request.body, secret: str = secret) -> bool:
+        try:
+            return check(replace(request, body=body), secret)[0]
+        except SignatureProblem:
+            return False
+
+    if fits(secret=secret.strip()):
+        return (
+            "The secret has a space or a line break around it. Without it, the signature matches."
+        )
+    if fits(body=request.body.rstrip(b"\r\n")) or fits(body=request.body + b"\n"):
+        return "The body gained or lost a line break at the end after it was signed."
+    if any(fits(body=variant) for variant in _json_variants(request.body)):
+        return (
+            "The JSON was signed with different spacing. Something between the sender and here"
+            " parsed it and wrote it again."
+        )
+    return "The signature does not match this secret and body."
+
+
 def verify(request: Captured, provider: str, secret: str) -> Verdict:
     try:
-        matches, timestamp = PROVIDERS[provider][1](request, secret)
+        check = PROVIDERS[provider][1]
+        matches, timestamp = check(request, secret)
         if not matches:
-            return Verdict(False, provider, "The signature does not match this secret and body.")
+            return Verdict(False, provider, _explain_mismatch(request, check, secret))
         if timestamp is not None:
             try:
                 age = abs(request.received_at - int(timestamp))
