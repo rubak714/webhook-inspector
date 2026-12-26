@@ -1,141 +1,271 @@
 # Webhook Inspector
 
-**See exactly what a webhook sent you.** Get a URL, point a service at it, and watch every request
-arrive live: method, path, query string, headers and body.
+**What did that webhook really send?** Get a URL, point a service at it, and watch every request arrive live.
+Check its signature, see why it was refused, and pass it on to the app on your own computer.
+FastAPI, SQLite and plain JavaScript, on one computer and for 0 €.
 
-![The inspector showing a test Stripe-style event with its signature verified](docs/screenshot.png)
+[![CI](https://github.com/rubak714/webhook-inspector/actions/workflows/ci.yml/badge.svg)](https://github.com/rubak714/webhook-inspector/actions/workflows/ci.yml)
+![Python 3.11 to 3.13](https://img.shields.io/badge/python-3.11%20to%203.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
+![WebSockets](https://img.shields.io/badge/live-WebSockets-BE185D)
+![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
+![Linux and Windows](https://img.shields.io/badge/tested%20on-Linux%20%7C%20Windows-6D28D9)
+![More than 120 tests pass](https://img.shields.io/badge/tests-120%2B%20passing-0aac23)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0F766E)](LICENSE)
 
-## 👋 Hi, I am Rubaiya
+![Overview of an inspector: four numbers, requests per minute, methods and senders](docs/screenshots/overview.png)
 
-I am a Master's graduate in IT, based in Germany, with a passion for machine learning and IT
-infrastructure. Webhooks are a small but very real piece of infrastructure: one service calls
-another, and when the call goes wrong, all you often have is "it didn't work". This tool shows
-what was really sent.
+> [!IMPORTANT]
+> **The senders in the pictures are invented.** A [demo script](scripts/demo.py) plays GitHub, Stripe and Shopify.
+> An AI assistant wrote most of this project, and I say [exactly which parts](docs/AI_ASSISTANCE.md).
 
-> **To be clear from the start:** Claude, an AI assistant, wrote the code, tests and docs in this
-> repo. I chose the project and set the direction. Who did what is in
-> [How this was built](#%EF%B8%8F-how-this-was-built-honestly).
+⏱️ **In a hurry?** Look at the [results](#-results), one [incident report](docs/incident-reports/03-the-forgotten-request.md)
+and the [detective game](#-play-detective).
 
-## 🧰 What it does
+| 🔎 Understand | 🛠️ Use | ✅ Check |
+|---|---|---|
+| [The problem](#-the-problem) | [Start it](#-start-it) | [Results](#-results) |
+| [How it works](#-how-it-works) | [Forward to my own app](#-forward-to-my-own-app) | [Tests](#-tests) |
+| [Decisions](#-decisions-and-their-price) | [Troubleshooting](docs/TROUBLESHOOTING.md) | [Security](#-security) |
+| [Engineering Footprints](#-rubaiyas-engineering-footprints) | [Play detective](#-play-detective) | [What went wrong](#-what-went-wrong-on-the-way) |
+| [Webhooks in five minutes](docs/webhook-basics.md) | [A real GitHub webhook](docs/guides/github-webhook.md) | [Limits](#-limits-and-next-steps) |
 
-- **Captures anything.** GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS, on the hook URL or any
-  path below it. Bodies are stored as raw bytes, so broken JSON and binary uploads are kept too.
-- **Updates live** over a WebSocket. After a dropped connection the page reconnects and fetches
-  what it missed.
-- **Checks signatures** for GitHub, Stripe, Slack, Shopify and
-  [Standard Webhooks](https://www.standardwebhooks.com/), and says why one fails. The secret is
-  used once and never stored.
-- **Forwards to your machine.** One command repeats each request, byte for byte, against
-  an app on localhost, or replays a single one.
-- **Fakes failures.** Choose the status, body and delay senders get back, to test their retries.
-- **Copies as curl**, quoted so that a hostile request cannot run anything in your shell.
+## 🧭 The problem
 
-## 🚀 Run it
+A webhook is a doorbell between two computers: a service calls my address when something happens. When it does
+not work, there is little to look at:
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer.
+- The other side starts the call, so there is **nothing to click** and nothing to repeat.
+- The sender says "failed" and **not why**.
+- The request is **gone** a moment later.
+- My own computer has **no public address**, so the service cannot reach the app I am writing.
 
-```sh
-git clone https://github.com/rubak714/webhook-inspector.git
+**Goals:** keep every request exactly as it was sent, explain it, repeat it, and never lose one that got an
+answer.
+
+**Not a goal:** replacing the real receiver, storing customer data, or being a public service.
+
+## 🧩 How it works
+
+![Block diagram: senders, capture, SQLite, live hub, reader, page, forward command and the five questions about every request](docs/diagrams/how-it-works.svg)
+
+| Part | Job |
+|---|---|
+| Capture | accepts any method and path, reads raw bytes, stops at 1 MB |
+| SQLite | keeps the newest 500 requests of each inspector in one file |
+| Live hub | tells open pages about new requests, in order |
+| Page | list, overview, filter, body, headers, signature, custom replies |
+| `forward` command | repeats each request, byte for byte, against an app on my computer |
+
+From the doorbell to the repaired app:
+
+![Workflow: arrive, store, announce, read, check, forward, fix, and forward again](docs/diagrams/workflow.svg)
+
+Message sequences and the data model: [architecture](docs/ARCHITECTURE.md)
+
+## 🚀 Start it
+
+I need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also brings Python.
+
+```bash
+git clone https://github.com/rubak714/webhook-inspector
 cd webhook-inspector
 uv sync
 uv run webhook-inspector serve
 ```
 
-Open <http://localhost:8000>, create a URL, and send something to it:
+Open <http://localhost:8000>, create a URL, and send twelve invented webhooks to it:
 
-```sh
-curl -X POST 'http://localhost:8000/h/<your id>/orders' -H 'Content-Type: application/json' -d '{"paid": true}'
+```bash
+uv run python scripts/demo.py HOOK_URL
 ```
 
-Services on the internet cannot reach localhost. To receive from them, run the app on a server or
-behind a tunnel, and set `WI_PUBLIC_URL` to its public address.
+Their signing secret is `demo-secret`. Or send one by hand:
 
-### Forward to a local app
-
-Pass the address of the inspector page (`/b/...`), not the hook URL:
-
-```sh
-uv run webhook-inspector forward 'http://localhost:8000/b/<your id>' --to http://localhost:3000/webhooks
+```bash
+curl -d '{"event": "order.paid"}' -H 'Content-Type: application/json' HOOK_URL
 ```
 
-Add `--id 42` to replay request 42 and exit.
+With Docker it is `docker compose up --build`. Differences on Windows: [guide](docs/guides/windows.md)
 
-### Settings
+## 🎨 What it looks like
+
+| | |
+|---|---|
+| ![A repeated Stripe delivery with a valid signature](docs/screenshots/request.png) | ![A refused signature with the reason: a space around the secret](docs/screenshots/signature-explained.png) |
+| **One request.** The sender, the retry and the valid signature | **A refused signature, with the reason.** The secret was copied with a space |
+| ![Reply settings with status 503 and a delay of 5 seconds](docs/screenshots/replies.png) | ![The overview in dark mode](docs/screenshots/overview-dark.png) |
+| **Custom replies.** Return an error or answer slowly, and watch the sender retry | **Dark mode** |
+
+Claude took these pictures from the running app on a cloud computer. My own ones will be in the
+[learning journal](docs/LEARNING_JOURNAL.md).
+
+## 🔁 Forward to my own app
+
+```bash
+uv run webhook-inspector forward PAGE_URL --to http://localhost:3000/webhooks
+```
+
+`PAGE_URL` is the secret address of the page (`/b/...`), not the hook URL. While I repair my app, I can repeat
+the same request as often as I like:
+
+```bash
+uv run webhook-inspector forward PAGE_URL --to http://localhost:3000/webhooks --id 42
+```
+
+If the inspector is away for a while, the command waits, catches up, and leaves nothing out.
+
+<details>
+<summary>⚙️ Settings and limits</summary>
 
 | Variable | Default | Meaning |
-| --- | --- | --- |
-| `WI_DB_PATH` | `webhooks.db` | SQLite file |
-| `WI_PUBLIC_URL` | taken from the request | Base of the URLs shown |
+|---|---|---|
+| `WI_DB_PATH` | `webhooks.db` | the SQLite file |
+| `WI_PUBLIC_URL` | taken from the request | the address shown on the page, for example behind a tunnel |
 
-Bodies over 1 MB get a 413 and are not stored. Each inspector keeps its newest 500 requests, and is
+Bodies over 1 MB get the answer 413 and are not stored. Each inspector keeps its newest 500 requests and is
 deleted after 7 days without any.
 
-## 🗺️ How it works
+</details>
 
-```
-sender ── any method ──▶ /h/{hook_id}/...  ──▶ SQLite ──▶ JSON API ──▶ page
-                                │                                       ▲
-                                └──────── in-memory hub ── WebSocket ───┤
-                                                                        └── forward command ──▶ your app
-```
+## 🔍 Play detective
 
-Four decisions worth knowing:
+One refused signature, six suspects, seven clues:
 
-- **Two IDs per inspector.** The hook URL only lets people send. Reading needs a separate, unrelated
-  ID, so giving a third party the hook URL does not show them what others sent.
-- **Everything captured is hostile.** The page only writes it with `textContent`, and a Content
-  Security Policy blocks inline scripts as a second defence. Raw bodies are only ever downloads.
-- **Nothing is missed on reconnect.** Requests are published in the order of their IDs, so asking
-  for "everything after the last ID I saw" is always complete.
-- **Limits apply while reading.** A body is refused as soon as it passes the limit, even
-  without a `Content-Length`.
-
-## ✅ Tests
-
-```sh
-uv run pytest
+```bash
+uv run python scripts/mystery.py
 ```
 
-The 59 tests include the signature examples published by GitHub, Slack and Standard Webhooks, shell
-injection attempts against the generated curl command, and forwarding between two real servers
-with a restart in the middle.
+```
+Somebody calls: "Your endpoint refuses our webhook. Can you have a look?"
 
-`scripts/bench.py` measures speed. On a 4-core cloud machine shared with the benchmark itself, 20
-senders got about 400 to 500 requests per second over three runs of 5,000. All 5,000 were pushed
-live each time, with a median delay of 17 to 25 ms and a 95th percentile of 120 to 161 ms.
+  1  Read the headers
+  2  Compare the signatures
+  3  Look at the raw body
+  4  Ask the sender what was signed
+  5  Look at the configured secret
+  6  Ask the sender for the secret
+  7  Look at the clock
+  8  I know what it is
+```
 
-## 🚧 What it does not do
+Be careful: sometimes nothing is wrong.
 
-- Runs as one process, because live updates go through memory. Several workers would need
-  something like Redis between them.
-- There are no accounts and no rate limiting. Anyone who can open the home page can create an
-  inspector, so put it behind a login or a proxy before exposing it publicly.
+## 📊 Results
 
-## 🛠️ How this was built (honestly)
+<!-- drill:start -->
+| Test | Result |
+|---|---|
+| Server killed under load: answered requests | 203 of 203 still there |
+| Server killed while forwarding: requests forwarded | 60 of 60, 60 deliveries |
+| 50 stalled senders: answer to everybody else | 1 ms (median) |
+| Hostile bodies stored and shown | 14 of 14, slowest view 0.12 s |
+| Bodies at and one byte over the limit | answers 200 and 413 |
+| Signature verdicts, right and wrong ones | 22 of 22 correct |
+<!-- drill:end -->
 
-**Claude wrote the code, the tests and the docs.** I would rather you read that here than guess it.
+The [drill](scripts/drill.py) writes these numbers, nobody types them. In a separate measurement the inspector
+handled 524 to 584 requests per second, and all of them reached the page live. What the numbers mean, and what
+they do not say: [results](docs/results.md)
 
-| Job | 🤖 Claude | 🙋 Me |
-|---|:---:|:---:|
-| Picked the project, from a public guide of weekend coding projects | | ✅ |
-| Asked for it to go further than the guide | | ✅ |
-| Chose the coding guidelines it had to follow ([CLAUDE.md](CLAUDE.md)) | | ✅ |
-| Asked for this section, so nobody has to wonder | | ✅ |
-| Chose the extra features and the design | ✅ | |
-| Wrote the code, tests and docs | ✅ | |
-| Ran the tests, the browser check and the benchmark | ✅ | |
-| Owns this repository | | ✅ |
+## 🧪 Tests
 
-The longer version, including what came from the guide and what was added, is in
-[docs/AI_ASSISTANCE.md](docs/AI_ASSISTANCE.md).
+| Level | What it checks | Command |
+|---|---|---|
+| Unit | bytes, signatures, limits, links in the documents | `uv run pytest` |
+| Security | HTML from strangers, shell injection, who may read what | part of `pytest` |
+| Whole system | crashes, stalled senders, hostile bodies | `uv run python scripts/drill.py` |
+| Docker | the data survives a new container | runs on GitHub |
 
-## 🙏 Thanks
+GitHub runs all of them on every push to `main`, the unit tests on Linux and Windows. What was not tested:
+[test results](docs/TEST_RESULTS.md)
 
-- The idea and the basic version come from the guide
-  [7 Coding Projects You Can Start Friday and Finish by Sunday](https://positive-bike-4d9.notion.site/7-Coding-Projects-You-Can-Start-Friday-and-Finish-by-Sunday-434d86ed222e81e2b2a5d24d654f8114).
-- The guidelines in `CLAUDE.md` come from
-  [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), MIT licensed.
+## 👣 Rubaiya's Engineering Footprints
 
-## 📄 License
+The path to this tool, with its wrong turns. The [whole page](docs/FOOTPRINTS.md) takes five minutes.
 
-[MIT](LICENSE)
+| | |
+|---|---|
+| 🌱 **Curiosity Before Code** | Can I store the parsed JSON and check the signature later? [No. Six of eight signatures break.](docs/experiments.md) |
+| 🏺 **The Failure Museum** | Six real defects, from the lucky tab to the purple bar |
+| ⚡ **What If Everything Breaks?** | An answer is a promise, also when the server is killed a moment later |
+| 💬 **What I Asked, What Changed** | Four requests that changed the project |
+| 🏢 **If This Were My Company's Infrastructure** | Five steps before this could be trusted, in order |
+
+## 🧠 Decisions and their price
+
+| Decision | Why | The price |
+|---|---|---|
+| [Store the raw bytes](docs/adr/0001-store-raw-bytes.md) | a signature covers bytes, not meaning | no search inside bodies |
+| [Two secret addresses](docs/adr/0002-two-secret-addresses.md) | the hook URL is given away, reading must not be | a lost reading address is gone |
+| [Store, then announce, one at a time](docs/adr/0003-store-then-announce.md) | catching up is always complete | nothing runs in parallel there |
+| [One process, one file](docs/adr/0004-one-process-one-file.md) | it starts with one command | no second worker process |
+| [Plain JavaScript](docs/adr/0005-plain-javascript.md) | text from strangers stays text | not made for huge lists |
+
+## 🐞 What went wrong on the way
+
+These are real defects that were found and repaired in this project:
+
+| Defect | How it was found | What changed |
+|---|---|---|
+| The forward command [skipped a request](docs/incident-reports/03-the-forgotten-request.md) after a crash | the first run of the drill | it notes a request as done only after it is done |
+| A body of 100 kB [became 90 MB](docs/incident-reports/02-body-that-grew.md) | asking for the worst possible JSON | the formatted view has a limit |
+| Closing a tab [caused an error](docs/incident-reports/01-the-lucky-tab.md), sometimes | a red run on GitHub | sending and listening end together |
+| A chart painted over the buttons | opening the page in a browser | two parts no longer share a name |
+| The secret address was in the server log | asking who else reads the log | it is shortened |
+
+## 🔒 Security
+
+Everything on the page was written by strangers, so it is shown only as text, and the browser is told to run no
+other code. Senders cannot read. Signing secrets are never stored. There is no login, so this belongs on one
+computer or behind a protected proxy. More: [security notes](SECURITY.md)
+
+## 🏭 What it has to do with real work
+
+| In this project | In a company |
+|---|---|
+| Compare what was sent with what was signed | support for an integration that "does not work" |
+| Repeat one request until the app handles it | reproducing a bug before repairing it |
+| Kill the server and count | checking a promise before customers do |
+| Incident report with cause and lesson | a review after an outage |
+| Upgrade an old database without loss | every software update |
+
+## 🚧 Limits and next steps
+
+The most important limits: no login, one process, and a real service on the internet has not been connected yet.
+The [full list](docs/LIMITATIONS.md) also says what real use would need. My next step is
+[a real GitHub webhook](docs/guides/github-webhook.md).
+
+<details>
+<summary>📁 Folders in this repository</summary>
+
+```
+src/webhook_inspector/   the server, the page and the command line
+scripts/                 demo webhooks, drill, speed measurement, detective game
+experiments/             questions that were tested
+tests/                   automatic tests
+docs/                    architecture, decisions, incident reports, guides, pictures
+```
+
+</details>
+
+<details>
+<summary>📖 Sources</summary>
+
+- [7 Coding Projects You Can Start Friday and Finish by Sunday](https://positive-bike-4d9.notion.site/7-Coding-Projects-You-Can-Start-Friday-and-Finish-by-Sunday-434d86ed222e81e2b2a5d24d654f8114), the guide with the idea and the basic version
+- [FastAPI: using the request directly](https://fastapi.tiangolo.com/advanced/using-request-directly/) and [WebSockets](https://fastapi.tiangolo.com/advanced/websockets/)
+- [GitHub](https://docs.github.com/en/webhooks), [Stripe](https://docs.stripe.com/webhooks) and [Standard Webhooks](https://www.standardwebhooks.com/) on signatures
+- [andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills), the coding rules in [CLAUDE.md](CLAUDE.md), MIT licensed
+
+</details>
+
+[Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+
+## 🙋 Who made this
+
+I am Rubaiya, a Master's graduate in IT, based in Germany, with a passion for machine learning and IT
+infrastructure. I chose the topic, the coding rules and the structure, and I own this repository. Claude, an AI
+assistant, designed and wrote the code, the tests and the first version of the documents. What I have
+personally run and reviewed is recorded in my [learning journal](docs/LEARNING_JOURNAL.md) and in
+[AI assistance](docs/AI_ASSISTANCE.md).
