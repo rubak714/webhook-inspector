@@ -137,6 +137,9 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
 
+    new = commands.add_parser("new", help="create an inspector and print its URLs")
+    new.add_argument("--server", default="http://localhost:8000")
+
     forward = commands.add_parser("forward", help="send captured webhooks to a local app")
     forward.add_argument("view_url", help="the inspector page URL")
     forward.add_argument("--to", required=True, help="base URL, e.g. http://localhost:3000/hooks")
@@ -152,6 +155,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     sys.stdout.reconfigure(line_buffering=True)
     try:
+        if args.command == "new":
+            response = httpx.post(f"{args.server.rstrip('/')}/api/bins")
+            response.raise_for_status()
+            print(f"send to  {response.json()['hook_url']}")
+            print(f"read at  {response.json()['view_url']}")
+            return 0
         return asyncio.run(_forward(args))
     except KeyboardInterrupt:
         return 0
