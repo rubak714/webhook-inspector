@@ -21,7 +21,7 @@ from .bodies import describe_body, unpack
 from .config import Settings
 from .curl import to_curl
 from .hub import Hub
-from .services import recognise
+from .services import delivery_id, recognise
 from .signatures import detect_provider, verify
 from .store import Bin, Captured, Store
 
@@ -72,6 +72,7 @@ def summary(request: Captured) -> dict:
         "content_type": request.header("content-type"),
         "service": service,
         "event": event,
+        "attempt": request.attempt,
     }
 
 
@@ -154,6 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return Response(status_code=400)
         # raw_path keeps percent-encoding exactly as sent.
         _, _, sub_path = request.scope["raw_path"].partition(f"/h/{hook_id}".encode())
+        headers = [(k.decode("latin-1"), v.decode("latin-1")) for k, v in request.headers.raw]
         # The lock makes publishing follow id order, so a client that has seen
         # request N can catch up with "everything after N" and miss nothing.
         async with capture_order:
@@ -168,6 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ],
                 client=request.client.host if request.client else "",
                 body=body,
+                delivery_id=delivery_id(headers, body),
             )
             if captured is None:
                 raise HTTPException(404, "Unknown hook URL")
