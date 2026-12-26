@@ -63,9 +63,21 @@ async function copy(text, button) {
 // List
 
 function renderList() {
-  const items = [...requests.values()].sort((a, b) => b.id - a.id);
-  $("count").textContent = `${items.length}${hasOlder ? "+" : ""} request${items.length === 1 ? "" : "s"}`;
-  $("clear").disabled = !items.length;
+  const words = $("filter").value.toLowerCase().split(/\s+/);
+  const items = [...requests.values()]
+    .filter((item) => {
+      const { method, path, query, service, event } = item;
+      const searchable = [method, path, query, service, event].join(" ").toLowerCase();
+      return words.every((word) => searchable.includes(word));
+    })
+    .sort((a, b) => b.id - a.id);
+  const total = requests.size;
+  const count = `${total}${hasOlder ? "+" : ""}`;
+  $("count").textContent =
+    items.length === total
+      ? `${count} request${total === 1 && !hasOlder ? "" : "s"}`
+      : `${items.length} of ${count}`;
+  $("clear").disabled = !total;
   $("older").hidden = !hasOlder;
   const focused = document.activeElement?.dataset?.id;
   $("list").replaceChildren(
@@ -112,6 +124,8 @@ $("list").addEventListener("click", (event) => {
   const id = event.target.closest("button")?.dataset.id;
   if (id) select(Number(id));
 });
+
+$("filter").addEventListener("input", renderList);
 
 $("older").addEventListener("click", async () => {
   const items = await call(`/requests?limit=${PAGE_SIZE}&before=${Math.min(...requests.keys())}`);
