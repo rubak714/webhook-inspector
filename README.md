@@ -110,7 +110,6 @@ live each time, with a median delay of 17 to 25 ms and a 95th percentile of 120 
   something like Redis between them.
 - There are no accounts and no rate limiting. Anyone who can open the home page can create an
   inspector, so put it behind a login or a proxy before exposing it publicly.
-- The server's access log contains inspector page IDs, so treat the log as private too.
 
 ## 🛠️ How this was built (honestly)
 

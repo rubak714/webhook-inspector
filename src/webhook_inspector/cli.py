@@ -3,6 +3,8 @@
 import argparse
 import asyncio
 import json
+import logging
+import re
 import sys
 from urllib.parse import urlsplit
 
@@ -15,6 +17,20 @@ DROPPED_HEADERS = {
     "host", "content-length", "connection", "keep-alive", "transfer-encoding",
     "te", "trailer", "upgrade", "expect", "proxy-authorization", "proxy-connection",
 }  # fmt: skip
+
+
+class HideViewIds(logging.Filter):
+    """Shorten inspector IDs in the log: whoever knows one can read the requests."""
+
+    ID_IN_PATH = re.compile(r"(/(?:b|ws|api/bins)/[\w-]{4})[\w-]+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                self.ID_IN_PATH.sub(r"\1...", arg) if isinstance(arg, str) else arg
+                for arg in record.args
+            )
+        return True
 
 
 class Forwarder:
@@ -128,6 +144,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "serve":
+        for name in ("uvicorn.access", "uvicorn.error"):
+            logging.getLogger(name).addFilter(HideViewIds())
         uvicorn.run(
             "webhook_inspector.app:create_app", factory=True, host=args.host, port=args.port
         )
