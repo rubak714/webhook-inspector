@@ -23,6 +23,7 @@ from .bodies import describe_body, unpack
 from .config import Settings
 from .curl import to_curl
 from .hub import Hub
+from .overview import overview
 from .services import delivery_id, recognise
 from .signatures import detect_provider, verify
 from .store import Bin, Captured, Store
@@ -216,6 +217,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> list[dict]:
         found = store.list_requests(bin_.id, limit=limit, before=before, after=after)
         return [summary(r) for r in found]
+
+    @app.get("/api/bins/{view_id}/overview")
+    def get_overview(bin_: ViewedBin) -> dict:
+        return overview(store.list_requests(bin_.id, limit=settings.max_requests_per_bin))
 
     @app.get("/api/bins/{view_id}/export")
     def export(bin_: ViewedBin) -> StreamingResponse:
