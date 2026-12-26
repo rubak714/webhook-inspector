@@ -21,6 +21,7 @@ from .bodies import describe_body, unpack
 from .config import Settings
 from .curl import to_curl
 from .hub import Hub
+from .services import recognise
 from .signatures import detect_provider, verify
 from .store import Bin, Captured, Store
 
@@ -59,6 +60,7 @@ class VerifyInput(BaseModel):
 
 
 def summary(request: Captured) -> dict:
+    service, event = recognise(request)
     return {
         "id": request.id,
         "received_at": request.received_at,
@@ -68,6 +70,8 @@ def summary(request: Captured) -> dict:
         "client": request.client,
         "size": request.size,
         "content_type": request.header("content-type"),
+        "service": service,
+        "event": event,
     }
 
 
