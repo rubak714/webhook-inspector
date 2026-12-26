@@ -108,8 +108,9 @@ class Forwarder:
                                 last = item["id"]
                         print(f"Forwarding to {self.target}. Press Ctrl+C to stop.")
                     elif message["type"] == "request" and message["request"]["id"] > last:
+                        # Only then: if the server dies meanwhile, catching up starts here again.
+                        await self.forward(message["request"]["id"])
                         last = message["request"]["id"]
-                        await self.forward(last)
             except (websockets.ConnectionClosed, httpx.TransportError):
                 pass
             if socket.close_code == 4404:

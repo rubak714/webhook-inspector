@@ -6,6 +6,7 @@ import socket
 import threading
 import time
 
+import httpx
 import pytest
 import uvicorn
 from starlette.websockets import WebSocketDisconnect
@@ -126,3 +127,36 @@ def test_forwarding_repeats_requests_exactly_and_survives_a_restart(tmp_path):
 def test_forwarder_rejects_wrong_urls(view_url, target):
     with pytest.raises(ValueError, match="should look like"):
         Forwarder(view_url, target)
+
+
+def test_a_request_is_not_skipped_when_the_source_dies_while_reading_it(tmp_path, monkeypatch):
+    """The live message arrives, then the server is gone before the body could be fetched."""
+
+    async def scenario(source):
+        forwarder = Forwarder("http://x/b/x", "http://x")
+        a = (await forwarder.source.post(f"{source}/api/bins")).json()
+        await forwarder.close()
+        forwarder = Forwarder(a["view_url"], "http://unused")
+        forwarded, failures = [], [httpx.ConnectError("gone")]
+
+        async def forward(request_id):
+            if failures:
+                raise failures.pop()
+            forwarded.append(request_id)
+
+        monkeypatch.setattr(forwarder, "forward", forward)
+        follower = asyncio.create_task(forwarder.follow())
+        await asyncio.sleep(0.5)
+        await forwarder.source.post(a["hook_url"])
+
+        async def arrived():
+            return forwarded
+
+        await eventually(arrived)
+        follower.cancel()
+        await asyncio.gather(follower, return_exceptions=True)
+        await forwarder.close()
+        return forwarded
+
+    with running(tmp_path / "source.db") as source:
+        assert len(asyncio.run(scenario(source))) == 1
