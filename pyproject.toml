@@ -35,6 +35,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
 "scripts/*" = ["S"]
+"experiments/*" = ["S"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
