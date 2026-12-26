@@ -17,7 +17,7 @@ from starlette.requests import ClientDisconnect
 from starlette.websockets import WebSocketDisconnect
 
 from . import __version__
-from .bodies import describe_body
+from .bodies import describe_body, unpack
 from .config import Settings
 from .curl import to_curl
 from .hub import Hub
@@ -216,11 +216,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/bins/{view_id}/requests/{request_id}")
     def get_request(bin_: ViewedBin, captured: StoredRequest, request: Request) -> JSONResponse:
+        readable = unpack(captured.body, captured.header("content-encoding"))
         return JSONResponse(
             {
                 **summary(captured),
                 "headers": captured.headers,
-                "body": describe_body(captured.body, captured.header("content-type")),
+                "body": describe_body(readable, captured.header("content-type")),
+                "unpacked": readable is not captured.body,
                 "curl": to_curl(captured, f"{base_url(request)}/h/{bin_.hook_id}"),
                 "signature_provider": detect_provider(captured),
             }

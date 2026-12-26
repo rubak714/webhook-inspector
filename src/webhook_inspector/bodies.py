@@ -2,11 +2,13 @@
 
 import json
 import re
+import zlib
 from urllib.parse import parse_qsl
 
 HEX_PREVIEW_BYTES = 1024
 RAW_FORM_PREVIEW_BYTES = 10_000
 MAX_FORM_PARTS = 1000
+UNPACK_LIMIT = 1_000_000  # a small zip bomb can unpack to gigabytes
 FORM_PARAMETER = re.compile(r'\b(name|filename)="([^"]*)"')
 
 
@@ -75,6 +77,17 @@ def _multipart_fields(body: bytes, content_type: str) -> list[tuple[str, str]] |
             shown = content.decode("utf-8", "replace")
         fields.append((parameters["name"], shown))
     return fields or None
+
+
+def unpack(body: bytes, encoding: str | None) -> bytes:
+    """Undo gzip or deflate for reading, up to a limit. Anything else comes back unchanged."""
+    if (encoding or "").strip().lower() not in ("gzip", "deflate"):
+        return body
+    try:
+        # 32 + 15 accepts both the gzip and the zlib header.
+        return zlib.decompressobj(47).decompress(body, UNPACK_LIMIT)
+    except zlib.error:
+        return body
 
 
 def describe_body(body: bytes, content_type: str | None) -> dict:

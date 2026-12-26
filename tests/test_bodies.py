@@ -1,10 +1,12 @@
 """How a body is prepared for reading."""
 
+import gzip
 import json
+import zlib
 
 import pytest
 
-from webhook_inspector.bodies import PRETTY_LIMIT, describe_body
+from webhook_inspector.bodies import PRETTY_LIMIT, UNPACK_LIMIT, describe_body, unpack
 
 
 def pretty(text: str) -> str | None:
@@ -58,3 +60,26 @@ def test_multipart_form_shows_fields_and_files():
 )
 def test_broken_multipart_does_not_crash(body, content_type):
     json.dumps(describe_body(body, content_type), ensure_ascii=False).encode()
+
+
+@pytest.mark.parametrize(
+    ("packer", "encoding"), [(gzip.compress, "gzip"), (zlib.compress, "deflate")]
+)
+def test_compressed_bodies_are_unpacked_for_reading_only(inspector, packer, encoding):
+    packed = packer(b'{"a": 1}')
+    inspector.client.post(inspector.hook, content=packed, headers={"Content-Encoding": encoding})
+    latest = inspector.latest()
+    assert latest["unpacked"]
+    assert latest["body"]["text"] == '{"a": 1}'
+    assert inspector.latest_body() == packed
+
+
+def test_a_zip_bomb_stops_at_the_limit():
+    bomb = gzip.compress(b"\0" * 50_000_000)
+    assert len(bomb) < 100_000
+    assert len(unpack(bomb, "gzip")) == UNPACK_LIMIT
+
+
+def test_wrong_encoding_header_leaves_the_body_alone():
+    assert unpack(b"not gzip", "gzip") == b"not gzip"
+    assert unpack(b"hello", "br") == b"hello"

@@ -150,7 +150,8 @@ function fillTable(tbody, pairs) {
 
 function renderBody() {
   const { kind, text, pretty, fields } = detail.body;
-  $("body-kind").textContent = kind === "binary" && detail.size > 1024 ? "binary, first 1024 bytes" : kind;
+  const label = kind === "binary" && detail.size > 1024 ? "binary, first 1024 bytes" : kind;
+  $("body-kind").textContent = label + (detail.unpacked ? ", unpacked for reading" : "");
   $("body").classList.toggle("hex", kind === "binary");
   const parsed = pretty !== null || fields !== null;
   $("toggle-raw").hidden = !parsed;
