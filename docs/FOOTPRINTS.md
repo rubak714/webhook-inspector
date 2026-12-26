@@ -9,8 +9,8 @@ things that broke. Every claim links to a test, a report or an experiment.
 
 | | |
 |---|---|
-| 🌱 [Curiosity Before Code](#-curiosity-before-code) | 🏛️ [The Failure Museum](#-the-failure-museum) |
-| 🕵️ [My Inner Detective](#-my-inner-detective) | 🌩️ [What If Everything Breaks?](#-what-if-everything-breaks) |
+| 🌱 [Curiosity Before Code](#-curiosity-before-code) | 🏺 [The Failure Museum](#-the-failure-museum) |
+| 🔍 [My Inner Detective](#-my-inner-detective) | ⚡ [What If Everything Breaks?](#-what-if-everything-breaks) |
 | 💬 [What I Asked, What Changed](#-what-i-asked-what-changed) | 🏢 [If This Were My Company's Infrastructure](#-if-this-were-my-companys-infrastructure) |
 | 🎒 [Things Worth Knowing Before Starting](#-things-worth-knowing-before-starting) | |
 
@@ -23,7 +23,7 @@ things that broke. Every claim links to a test, a report or an experiment.
 | Is a body of 1 MB harmless? | yes, there is a limit | [no, it could grow 900 times](incident-reports/02-body-that-grew.md) |
 | Does a restart lose requests? | the test says no | [the test was too polite](incident-reports/03-the-forgotten-request.md) |
 
-## 🏛️ The Failure Museum
+## 🏺 The Failure Museum
 
 Real defects of this project. Nothing here was staged.
 
@@ -38,7 +38,7 @@ Real defects of this project. Nothing here was staged.
 
 The full stories: [incident reports](incident-reports/README.md)
 
-## 🕵️ My Inner Detective
+## 🔍 My Inner Detective
 
 "Your endpoint refuses our webhook." Where do I begin?
 
@@ -69,7 +69,7 @@ uv run python scripts/mystery.py
 uv run python scripts/mystery.py --case 3    # the same case for two players
 ```
 
-## 🌩️ What If Everything Breaks?
+## ⚡ What If Everything Breaks?
 
 The [drill](results.md) does not ask politely. It kills the process while 20 senders are busy, lets 50 senders
 stop in the middle of a sentence, and sends bodies that nobody should send.
