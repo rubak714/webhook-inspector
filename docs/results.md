@@ -11,6 +11,14 @@ uv run python scripts/drill.py
 It starts its own servers and breaks them. The script writes this table, nobody types it:
 
 <!-- drill:start -->
+| Test | Result |
+|---|---|
+| Server killed under load: answered requests | 203 of 203 still there |
+| Server killed while forwarding: requests forwarded | 60 of 60, 60 deliveries |
+| 50 stalled senders: answer to everybody else | 1 ms (median) |
+| Hostile bodies stored and shown | 14 of 14, slowest view 0.12 s |
+| Bodies at and one byte over the limit | answers 200 and 413 |
+| Signature verdicts, right and wrong ones | 22 of 22 correct |
 <!-- drill:end -->
 
 GitHub repeats the drill on every push. What each line means:
