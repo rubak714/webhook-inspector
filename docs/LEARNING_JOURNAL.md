@@ -7,7 +7,7 @@ it on my own computer. No AI assistant may fill in an entry.
 
 | | Milestone | How | Date | What really happened |
 |---|---|---|---|---|
-| 1 | Started the inspector and created a URL | [Start it](../README.md#-start-it) | not done yet | |
+| 1 | Started the inspector and created a URL | [Start it](../README.md#-try-it-yourself) | not done yet | |
 | 2 | Sent the twelve demo webhooks and read the overview | `uv run python scripts/demo.py HOOK_URL` | not done yet | |
 | 3 | Checked a signature, right and with a wrong secret | the secret is `demo-secret` | not done yet | |
 | 4 | Received a real webhook from GitHub | [guide](guides/github-webhook.md) | not done yet | |
