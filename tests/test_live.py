@@ -1,19 +1,14 @@
 """Live updates over WebSocket, and forwarding between two real servers."""
 
 import asyncio
-import contextlib
-import socket
-import threading
 import time
 
 import httpx
 import pytest
-import uvicorn
+from conftest import running
 from starlette.websockets import WebSocketDisconnect
 
-from webhook_inspector.app import create_app
 from webhook_inspector.cli import Forwarder
-from webhook_inspector.config import Settings
 from webhook_inspector.hub import QUEUE_SIZE, Hub
 
 
@@ -44,23 +39,6 @@ def test_slow_client_is_told_to_reconnect():
             hub.publish(1, {"n": n})
         assert queue.get_nowait() is None
     assert not hub._subscribers
-
-
-@contextlib.contextmanager
-def running(db_path, port=0):
-    """A real server in a thread. Yields its base URL."""
-    config = uvicorn.Config(create_app(Settings(db_path=str(db_path))), log_level="error")
-    server = uvicorn.Server(config)
-    listener = socket.create_server(("127.0.0.1", port))
-    thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]})
-    thread.start()
-    while not server.started:
-        time.sleep(0.01)
-    try:
-        yield f"http://127.0.0.1:{listener.getsockname()[1]}"
-    finally:
-        server.should_exit = True
-        thread.join()
 
 
 async def eventually(check, timeout=8):

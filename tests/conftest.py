@@ -1,4 +1,10 @@
+import contextlib
+import socket
+import threading
+import time
+
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 
 from webhook_inspector.app import create_app
@@ -24,6 +30,23 @@ class Inspector:
 
     def latest_body(self) -> bytes:
         return self.client.get(f"{self.api}/requests/{self.list()[0]['id']}/body").content
+
+
+@contextlib.contextmanager
+def running(db_path, port=0, **settings):
+    """A real server in a thread. Yields its base URL."""
+    app = create_app(Settings(db_path=str(db_path), **settings))
+    server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
+    listener = socket.create_server(("127.0.0.1", port))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]})
+    thread.start()
+    while not server.started:
+        time.sleep(0.01)
+    try:
+        yield f"http://127.0.0.1:{listener.getsockname()[1]}"
+    finally:
+        server.should_exit = True
+        thread.join()
 
 
 @pytest.fixture
