@@ -109,7 +109,7 @@ def kill_under_load(server: Server) -> tuple[str, str, bool]:
     stored = set(inspector.paths())
     missing = [path for path in answered if path not in stored]
     result = f"{len(answered) - len(missing)} of {len(answered)} still there"
-    return "Server killed under load: answered requests", result, not missing and unanswered > 0
+    return "Server killed while busy: answered messages", result, not missing and unanswered > 0
 
 
 def forward_across_restart(server: Server, target: Server) -> tuple[str, str, bool]:
@@ -138,7 +138,7 @@ def forward_across_restart(server: Server, target: Server) -> tuple[str, str, bo
         forwarder.kill()
     received = receiver.paths()
     result = f"{len(set(received) & set(sent))} of {len(sent)}, {len(received)} deliveries"
-    return "Server killed while forwarding: requests forwarded", result, received == sent
+    return "Server killed while forwarding: messages passed on", result, received == sent
 
 
 def hostile_bodies(server: Server) -> tuple[str, str, bool]:
@@ -170,7 +170,7 @@ def hostile_bodies(server: Server) -> tuple[str, str, bool]:
         times.append(time.perf_counter() - started)
         survived += stored.status_code == 200 and shown["size"] == len(body)
     result = f"{survived} of {len(cases)}, slowest view {max(times):.2f} s"
-    return "Hostile bodies stored and shown", result, survived == len(cases) and max(times) < 2
+    return "Dangerous messages stored and shown", result, survived == len(cases) and max(times) < 2
 
 
 def stalled_senders(server: Server) -> tuple[str, str, bool]:
@@ -191,7 +191,7 @@ def stalled_senders(server: Server) -> tuple[str, str, bool]:
     median = statistics.median(times) * 1000
     stored = len(inspector.paths())
     passed = median < 100 and stored == 100
-    return "50 stalled senders: answer to everybody else", f"{median:.0f} ms (median)", passed
+    return "50 stuck senders: waiting time for everybody else", f"{median:.0f} ms (median)", passed
 
 
 def oversized(server: Server) -> tuple[str, str, bool]:
@@ -202,7 +202,7 @@ def oversized(server: Server) -> tuple[str, str, bool]:
     ]
     passed = statuses == [200, 413] and len(inspector.paths()) == 1
     return (
-        "Bodies at and one byte over the limit",
+        "Message at the size limit, and one byte over",
         f"answers {statuses[0]} and {statuses[1]}",
         passed,
     )
@@ -251,7 +251,7 @@ def signatures(server: Server) -> tuple[str, str, bool]:
         inspector.hook, headers={"Stripe-Signature": f"t={old},v1={signature}"}, content=b"{}"
     )
     expect(False, "stripe", "demo-secret")
-    return "Signature verdicts, right and wrong ones", f"{right} of {total} correct", right == total
+    return "Signature checks, right and wrong ones", f"{right} of {total} correct", right == total
 
 
 def write(rows: list[tuple[str, str, bool]]) -> None:

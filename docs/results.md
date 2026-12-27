@@ -13,12 +13,12 @@ It starts its own servers and breaks them. The script writes this table, nobody 
 <!-- drill:start -->
 <table>
 <tr><th width="280" align="left">Test</th><th width="560" align="left">Result</th></tr>
-<tr><td>Server killed under load: answered requests</td><td>202 of 202 still there</td></tr>
-<tr><td>Server killed while forwarding: requests forwarded</td><td>60 of 60, 60 deliveries</td></tr>
-<tr><td>50 stalled senders: answer to everybody else</td><td>1 ms (median)</td></tr>
-<tr><td>Hostile bodies stored and shown</td><td>14 of 14, slowest view 0.12 s</td></tr>
-<tr><td>Bodies at and one byte over the limit</td><td>answers 200 and 413</td></tr>
-<tr><td>Signature verdicts, right and wrong ones</td><td>22 of 22 correct</td></tr>
+<tr><td>Server killed while busy: answered messages</td><td>202 of 202 still there</td></tr>
+<tr><td>Server killed while forwarding: messages passed on</td><td>60 of 60, 60 deliveries</td></tr>
+<tr><td>50 stuck senders: waiting time for everybody else</td><td>1 ms (median)</td></tr>
+<tr><td>Dangerous messages stored and shown</td><td>14 of 14, slowest view 0.12 s</td></tr>
+<tr><td>Message at the size limit, and one byte over</td><td>answers 200 and 413</td></tr>
+<tr><td>Signature checks, right and wrong ones</td><td>22 of 22 correct</td></tr>
 </table>
 <!-- drill:end -->
 
@@ -26,10 +26,10 @@ GitHub repeats the drill on every push. What each line means:
 
 <table>
 <tr><th width="280" align="left">Test</th><th width="560" align="left">What happens</th></tr>
-<tr><td>Killed under load</td><td>20 senders are busy when the process is killed. Every request that got an answer must be stored</td></tr>
+<tr><td>Killed while busy</td><td>20 senders are busy when the process is killed. Every request that got an answer must be stored</td></tr>
 <tr><td>Killed while forwarding</td><td>the forward command loses its server and has to catch up, in order and without copies</td></tr>
-<tr><td>Stalled senders</td><td>50 connections stop in the middle of a body. Everybody else must still be served</td></tr>
-<tr><td>Hostile bodies</td><td>deep nesting, a zip bomb, broken characters, 18,000 form fields and more</td></tr>
+<tr><td>Stuck senders</td><td>50 connections stop in the middle of a body. Everybody else must still be served</td></tr>
+<tr><td>Dangerous messages</td><td>deep nesting, a zip bomb, broken characters, 18,000 form fields and more</td></tr>
 <tr><td>Size limit</td><td>1,000,000 bytes are accepted, 1,000,001 are not</td></tr>
 <tr><td>Signatures</td><td>right secret, wrong secret, changed body, old timestamp</td></tr>
 </table>
