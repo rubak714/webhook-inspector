@@ -1,6 +1,6 @@
 [project]
 name = "webhook-inspector"
-version = "0.2.0"
+version = "0.3.0"
 description = "Catch, inspect, verify and forward webhooks. Self-hosted, FastAPI + SQLite."
 readme = "README.md"
 requires-python = ">=3.11"

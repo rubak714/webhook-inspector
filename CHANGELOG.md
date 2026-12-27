@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0, 27 December 2026
+
+- `WI_PASSWORD` protects who can create inspectors, for example while a tunnel is open
+- The page is tested in a real browser on every push
+- The badges are files in this repository and do not depend on another website
+- Simpler README, and the same table width on every page
+
 ## 0.2.0, 26 December 2026
 
 **New**
