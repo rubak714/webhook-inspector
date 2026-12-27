@@ -12,10 +12,13 @@ class Settings:
     retention_days: float = 7
     # Set this when the app sits behind a proxy or tunnel, e.g. https://hooks.example.com
     public_url: str | None = None
+    # With a password, only people who know it can create inspectors.
+    password: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
         return cls(
             db_path=os.environ.get("WI_DB_PATH", cls.db_path),
             public_url=os.environ.get("WI_PUBLIC_URL"),
+            password=os.environ.get("WI_PASSWORD") or None,
         )

@@ -4,6 +4,7 @@ import asyncio
 import base64
 import contextlib
 import json
+import secrets
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Annotated, Literal
@@ -13,6 +14,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, W
 from fastapi import Path as PathParam
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import ClientDisconnect
@@ -95,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     store = Store(settings.db_path, settings.max_requests_per_bin)
     hub = Hub()
     capture_order = asyncio.Lock()
+    basic = HTTPBasic(auto_error=False)
 
     async def purge_forever() -> None:
         while True:
@@ -114,6 +117,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def base_url(request: Request) -> str:
         return (settings.public_url or str(request.base_url)).rstrip("/")
+
+    def may_create(given: Annotated[HTTPBasicCredentials | None, Depends(basic)]) -> None:
+        """Ask for the password, if there is one. The user name does not matter."""
+        if settings.password is None:
+            return
+        sent = given.password if given else ""
+        if not secrets.compare_digest(sent.encode(), settings.password.encode()):
+            raise HTTPException(401, "Password needed", {"WWW-Authenticate": "Basic"})
 
     def bin_json(bin_: Bin, request: Request) -> dict:
         base = base_url(request)
@@ -190,7 +201,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # API
 
-    @app.post("/api/bins", status_code=201)
+    @app.post("/api/bins", status_code=201, dependencies=[Depends(may_create)])
     def create_bin(request: Request) -> dict:
         return bin_json(store.create_bin(), request)
 
@@ -312,7 +323,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Pages
 
-    @app.get("/", include_in_schema=False)
+    @app.get("/", include_in_schema=False, dependencies=[Depends(may_create)])
     def home() -> FileResponse:
         return FileResponse(STATIC / "home.html", headers=PAGE_HEADERS)
 

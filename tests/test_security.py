@@ -6,8 +6,11 @@ import sys
 
 import pytest
 from conftest import Inspector
+from fastapi.testclient import TestClient
 
+from webhook_inspector.app import create_app
 from webhook_inspector.bodies import describe_body
+from webhook_inspector.config import Settings
 from webhook_inspector.curl import to_curl
 from webhook_inspector.store import Captured
 
@@ -105,3 +108,18 @@ def test_curl_command_encodes_unprintable_bodies(tmp_path, body):
     args, stdin = run_curl(tmp_path, body)
     assert b"--data-binary" in args
     assert stdin == body
+
+
+def test_with_a_password_strangers_can_send_but_not_create(tmp_path):
+    settings = Settings(db_path=str(tmp_path / "locked.db"), password="open sesame")
+    with TestClient(create_app(settings)) as client:
+        for auth in (None, ("me", "wrong"), ("me", "")):
+            assert client.post("/api/bins", auth=auth).status_code == 401
+            refused = client.get("/", auth=auth)
+            assert refused.status_code == 401
+            assert refused.headers["www-authenticate"] == "Basic"  # the browser asks for it
+        created = client.post("/api/bins", auth=("me", "open sesame"))
+        assert created.status_code == 201
+        # A service cannot type a password, so the hook URL works without it.
+        assert client.post(created.json()["hook_url"]).status_code == 200
+        assert client.get(created.json()["view_url"]).status_code == 200
