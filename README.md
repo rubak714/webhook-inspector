@@ -5,14 +5,13 @@ Check its signature, see why it was refused, and pass it on to the app on your o
 FastAPI, SQLite and plain JavaScript, on one computer and for 0 €.
 
 [![CI](https://github.com/rubak714/webhook-inspector/actions/workflows/ci.yml/badge.svg)](https://github.com/rubak714/webhook-inspector/actions/workflows/ci.yml)
-![Python 3.11 to 3.13](https://img.shields.io/badge/python-3.11%20to%203.13-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
-![WebSockets](https://img.shields.io/badge/live-WebSockets-BE185D)
-![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)
-![Linux and Windows](https://img.shields.io/badge/tested%20on-Linux%20%7C%20Windows-6D28D9)
-![More than 120 tests pass](https://img.shields.io/badge/tests-120%2B%20passing-0aac23)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0F766E)](LICENSE)
+![Python 3.11 to 3.13](docs/badges/python.svg)
+![FastAPI](docs/badges/fastapi.svg)
+![SQLite](docs/badges/sqlite.svg)
+![WebSockets](docs/badges/websockets.svg)
+![Docker](docs/badges/docker.svg)
+![Linux and Windows](docs/badges/systems.svg)
+[![License: MIT](docs/badges/license.svg)](LICENSE)
 
 ![Overview of an inspector: four numbers, requests per minute, methods and senders](docs/screenshots/overview.png)
 
