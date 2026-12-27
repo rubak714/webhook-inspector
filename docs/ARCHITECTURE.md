@@ -4,18 +4,19 @@
 
 ## The files
 
-| File | Job |
-|---|---|
-| [`app.py`](../src/webhook_inspector/app.py) | the capture route, the JSON API, the WebSocket, the pages |
-| [`store.py`](../src/webhook_inspector/store.py) | SQLite: tables, upgrades, limits |
-| [`hub.py`](../src/webhook_inspector/hub.py) | passes new requests to every open page |
-| [`bodies.py`](../src/webhook_inspector/bodies.py) | turns bytes into something readable |
-| [`signatures.py`](../src/webhook_inspector/signatures.py) | checks five kinds of signatures and explains a mismatch |
-| [`services.py`](../src/webhook_inspector/services.py) | recognises the sender and repeated deliveries |
-| [`overview.py`](../src/webhook_inspector/overview.py) | the numbers of the overview |
-| [`curl.py`](../src/webhook_inspector/curl.py) | writes a curl command that is safe to paste |
-| [`cli.py`](../src/webhook_inspector/cli.py) | `serve`, `new` and `forward` |
-| [`static/`](../src/webhook_inspector/static) | the page: HTML, CSS and JavaScript without a build step |
+<table>
+<tr><th width="280" align="left">File</th><th width="560" align="left">Job</th></tr>
+<tr><td><a href="../src/webhook_inspector/app.py"><code>app.py</code></a></td><td>the capture route, the JSON API, the WebSocket, the pages</td></tr>
+<tr><td><a href="../src/webhook_inspector/store.py"><code>store.py</code></a></td><td>SQLite: tables, upgrades, limits</td></tr>
+<tr><td><a href="../src/webhook_inspector/hub.py"><code>hub.py</code></a></td><td>passes new requests to every open page</td></tr>
+<tr><td><a href="../src/webhook_inspector/bodies.py"><code>bodies.py</code></a></td><td>turns bytes into something readable</td></tr>
+<tr><td><a href="../src/webhook_inspector/signatures.py"><code>signatures.py</code></a></td><td>checks five kinds of signatures and explains a mismatch</td></tr>
+<tr><td><a href="../src/webhook_inspector/services.py"><code>services.py</code></a></td><td>recognises the sender and repeated deliveries</td></tr>
+<tr><td><a href="../src/webhook_inspector/overview.py"><code>overview.py</code></a></td><td>the numbers of the overview</td></tr>
+<tr><td><a href="../src/webhook_inspector/curl.py"><code>curl.py</code></a></td><td>writes a curl command that is safe to paste</td></tr>
+<tr><td><a href="../src/webhook_inspector/cli.py"><code>cli.py</code></a></td><td><code>serve</code>, <code>new</code> and <code>forward</code></td></tr>
+<tr><td><a href="../src/webhook_inspector/static"><code>static/</code></a></td><td>the page: HTML, CSS and JavaScript without a build step</td></tr>
+</table>
 
 ## A request arrives
 
@@ -85,10 +86,11 @@ erDiagram
 
 ## Addresses
 
-| Address | Who uses it |
-|---|---|
-| `/h/{hook_id}` and everything below | senders |
-| `/b/{view_id}` | the page |
-| `/ws/{view_id}` | live updates |
-| `/api/bins/{view_id}/...` | the page and the forward command |
-| `/docs` | a description of the API, written by FastAPI |
+<table>
+<tr><th width="280" align="left">Address</th><th width="560" align="left">Who uses it</th></tr>
+<tr><td><code>/h/{hook_id}</code> and everything below</td><td>senders</td></tr>
+<tr><td><code>/b/{view_id}</code></td><td>the page</td></tr>
+<tr><td><code>/ws/{view_id}</code></td><td>live updates</td></tr>
+<tr><td><code>/api/bins/{view_id}/...</code></td><td>the page and the forward command</td></tr>
+<tr><td><code>/docs</code></td><td>a description of the API, written by FastAPI</td></tr>
+</table>

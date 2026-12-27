@@ -1,10 +1,11 @@
 # Incident 3: the request that was never forwarded
 
-| | |
-|---|---|
-| Found | 26 December 2026, by the first run of the [drill](../results.md) |
-| Effect | after a crash of the server, one request could be missing in the local app |
-| Fixed in | the commit "forward a request again when the server dies while it is being read" |
+<table>
+<tr><th width="280" align="left">In short</th><th width="560" align="left">What happened</th></tr>
+<tr><td>Found</td><td>26 December 2026, by the first run of the <a href="../results.md">drill</a></td></tr>
+<tr><td>Effect</td><td>after a crash of the server, one request could be missing in the local app</td></tr>
+<tr><td>Fixed in</td><td>the commit "forward a request again when the server dies while it is being read"</td></tr>
+</table>
 
 **Expected.** The server is killed while the forward command is connected. After the restart it catches up,
 and all 60 requests arrive.

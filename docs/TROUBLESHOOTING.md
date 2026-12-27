@@ -24,32 +24,35 @@ flowchart TD
 
 The page tries the usual mistakes itself and names the one that fits. If it says only that nothing matches:
 
-| Check | Typical reason |
-|---|---|
-| Is it the secret of **this** webhook? | every webhook has its own, also for test and live mode |
-| Is it the signing secret, not the API key? | they look alike |
-| Is the right provider selected? | the headers show who sent it |
-| Was the request changed on the way? | compare the raw body with what the sender shows |
+<table>
+<tr><th width="280" align="left">Check</th><th width="560" align="left">Typical reason</th></tr>
+<tr><td>Is it the secret of <b>this</b> webhook?</td><td>every webhook has its own, also for test and live mode</td></tr>
+<tr><td>Is it the signing secret, not the API key?</td><td>they look alike</td></tr>
+<tr><td>Is the right provider selected?</td><td>the headers show who sent it</td></tr>
+<tr><td>Was the request changed on the way?</td><td>compare the raw body with what the sender shows</td></tr>
+</table>
 
 "Signed 3600 seconds away from arrival" means that the signature is right but old. This happens after a
 manual replay, or when the clock of a computer is wrong.
 
 ## The page
 
-| What I see | What it means |
-|---|---|
-| "Reconnecting" | the server is away. The page tries again and fetches what it missed |
-| "This inspector is gone" | deleted, expired after 7 quiet days, or an incomplete link |
-| "Copy failed" | browsers allow copying only on `https` or `localhost` |
-| The filter does not find an old request | it searches the loaded ones. "Load older requests" brings more |
-| Requests are missing at the bottom | only the newest 500 are kept |
+<table>
+<tr><th width="280" align="left">What I see</th><th width="560" align="left">What it means</th></tr>
+<tr><td>"Reconnecting"</td><td>the server is away. The page tries again and fetches what it missed</td></tr>
+<tr><td>"This inspector is gone"</td><td>deleted, expired after 7 quiet days, or an incomplete link</td></tr>
+<tr><td>"Copy failed"</td><td>browsers allow copying only on <code>https</code> or <code>localhost</code></td></tr>
+<tr><td>The filter does not find an old request</td><td>it searches the loaded ones. "Load older requests" brings more</td></tr>
+<tr><td>Requests are missing at the bottom</td><td>only the newest 500 are kept</td></tr>
+</table>
 
 ## The forward command
 
-| What it prints | What it means |
-|---|---|
-| `-> 500` | my app got the request and failed. That is the bug to look for |
-| `-> failed: ...` | my app is not running, or the address after `--to` is wrong |
-| `Connection lost, reconnecting...` | the inspector is away. Nothing is lost, it catches up |
+<table>
+<tr><th width="280" align="left">What it prints</th><th width="560" align="left">What it means</th></tr>
+<tr><td><code>-&gt; 500</code></td><td>my app got the request and failed. That is the bug to look for</td></tr>
+<tr><td><code>-&gt; failed: ...</code></td><td>my app is not running, or the address after <code>--to</code> is wrong</td></tr>
+<tr><td><code>Connection lost, reconnecting...</code></td><td>the inspector is away. Nothing is lost, it catches up</td></tr>
+</table>
 
 A request that failed is not sent again by itself. `--id 42` repeats it.

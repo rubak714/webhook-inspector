@@ -29,12 +29,13 @@ In PowerShell, set both variables first, for example `$env:WI_PASSWORD = "choose
 
 In a repository of mine: **Settings**, **Webhooks**, **Add webhook**.
 
-| Field | Value |
-|---|---|
-| Payload URL | the hook URL from the page |
-| Content type | `application/json` |
-| Secret | any long random text, only for this test |
-| Events | just the push event |
+<table>
+<tr><th width="280" align="left">Field</th><th width="560" align="left">Value</th></tr>
+<tr><td>Payload URL</td><td>the hook URL from the page</td></tr>
+<tr><td>Content type</td><td><code>application/json</code></td></tr>
+<tr><td>Secret</td><td>any long random text, only for this test</td></tr>
+<tr><td>Events</td><td>just the push event</td></tr>
+</table>
 
 GitHub sends a `ping` immediately. It should appear on the page as **GitHub: ping**.
 

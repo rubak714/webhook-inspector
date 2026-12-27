@@ -1,10 +1,11 @@
 # Incident 1: the tab that closed at the wrong moment
 
-| | |
-|---|---|
-| Found | 25 December 2026, by the first test run on GitHub |
-| Effect | an error in the server when a page was closed. No request was lost |
-| Fixed in | [`3e3fd67`](https://github.com/rubak714/webhook-inspector/commit/3e3fd67) |
+<table>
+<tr><th width="280" align="left">In short</th><th width="560" align="left">What happened</th></tr>
+<tr><td>Found</td><td>25 December 2026, by the first test run on GitHub</td></tr>
+<tr><td>Effect</td><td>an error in the server when a page was closed. No request was lost</td></tr>
+<tr><td>Fixed in</td><td><a href="https://github.com/rubak714/webhook-inspector/commit/3e3fd67"><code>3e3fd67</code></a></td></tr>
+</table>
 
 **Expected.** Closing a page ends its live connection quietly.
 

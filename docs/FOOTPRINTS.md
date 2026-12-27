@@ -7,34 +7,37 @@ things that broke. Every claim links to a test, a report or an experiment.
 > Where it says "I asked", it was my request. Claude, an AI assistant, ran the experiments and wrote this page
 > from the records of the project. My own runs are in the [learning journal](LEARNING_JOURNAL.md).
 
-| | |
-|---|---|
-| 🌱 [Curiosity Before Code](#-curiosity-before-code) | 🏺 [The Failure Museum](#-the-failure-museum) |
-| 🔍 [My Inner Detective](#-my-inner-detective) | ⚡ [What If Everything Breaks?](#-what-if-everything-breaks) |
-| 💬 [What I Asked, What Changed](#-what-i-asked-what-changed) | 🏢 [If This Were My Company's Infrastructure](#-if-this-were-my-companys-infrastructure) |
-| 🎒 [Things Worth Knowing Before Starting](#-things-worth-knowing-before-starting) | |
+- 🌱 [Curiosity Before Code](#-curiosity-before-code)
+- 🏺 [The Failure Museum](#-the-failure-museum)
+- 🔍 [My Inner Detective](#-my-inner-detective)
+- ⚡ [What If Everything Breaks?](#-what-if-everything-breaks)
+- 💬 [What I Asked, What Changed](#-what-i-asked-what-changed)
+- 🏢 [If This Were My Company's Infrastructure](#-if-this-were-my-companys-infrastructure)
+- 🎒 [Things Worth Knowing Before Starting](#-things-worth-knowing-before-starting)
 
 ## 🌱 Curiosity Before Code
 
-| Question | Tempting answer | What the test said |
-|---|---|---|
-| Can I store the parsed JSON and check the signature later? | of course, it is the same data | [no, 6 of 8 signatures break](experiments.md#is-parsed-json-good-enough) |
-| Is the lock around "store, then announce" needed? | surely | [never on a quiet computer, very much on a busy one](experiments.md#can-requests-be-announced-in-the-wrong-order) |
-| Is a body of 1 MB harmless? | yes, there is a limit | [no, it could grow 900 times](incident-reports/02-body-that-grew.md) |
-| Does a restart lose requests? | the test says no | [the test was too polite](incident-reports/03-the-forgotten-request.md) |
+<table>
+<tr><th width="180" align="left">Question</th><th width="330" align="left">Tempting answer</th><th width="330" align="left">What the test said</th></tr>
+<tr><td>Can I store the parsed JSON and check the signature later?</td><td>of course, it is the same data</td><td><a href="experiments.md#is-parsed-json-good-enough">no, 6 of 8 signatures break</a></td></tr>
+<tr><td>Is the lock around "store, then announce" needed?</td><td>surely</td><td><a href="experiments.md#can-requests-be-announced-in-the-wrong-order">never on a quiet computer, very much on a busy one</a></td></tr>
+<tr><td>Is a body of 1 MB harmless?</td><td>yes, there is a limit</td><td><a href="incident-reports/02-body-that-grew.md">no, it could grow 900 times</a></td></tr>
+<tr><td>Does a restart lose requests?</td><td>the test says no</td><td><a href="incident-reports/03-the-forgotten-request.md">the test was too polite</a></td></tr>
+</table>
 
 ## 🏺 The Failure Museum
 
 Real defects of this project. Nothing here was staged.
 
-| Exhibit | What it looked like | What it really was | Found by |
-|---|---|---|---|
-| 🎲 **The lucky tab** | a green test | it failed in 30 of 48 repetitions | the first run on GitHub |
-| 🎈 **The balloon** | a small JSON body | 90 MB of spaces | asking for the worst case |
-| 📮 **The skipped letter** | a green test with a restart | noted as done before it was done | killing the server |
-| 💶 **The rounded price** | `10.0` | the sender wrote `10.00` | reading the code |
-| 🟪 **The purple bar** | a new chart | two parts of the page shared the name `bar`, and the chart painted over the buttons | opening the page in a browser |
-| 🐧 **The wrong Bash** | seven red tests on Windows | `bash` there starts another system than Git Bash | running the tests on Windows |
+<table>
+<tr><th width="150" align="left">Exhibit</th><th width="230" align="left">What it looked like</th><th width="230" align="left">What it really was</th><th width="230" align="left">Found by</th></tr>
+<tr><td>🎲 <b>The lucky tab</b></td><td>a green test</td><td>it failed in 30 of 48 repetitions</td><td>the first run on GitHub</td></tr>
+<tr><td>🎈 <b>The balloon</b></td><td>a small JSON body</td><td>90 MB of spaces</td><td>asking for the worst case</td></tr>
+<tr><td>📮 <b>The skipped letter</b></td><td>a green test with a restart</td><td>noted as done before it was done</td><td>killing the server</td></tr>
+<tr><td>💶 <b>The rounded price</b></td><td><code>10.0</code></td><td>the sender wrote <code>10.00</code></td><td>reading the code</td></tr>
+<tr><td>🟪 <b>The purple bar</b></td><td>a new chart</td><td>two parts of the page shared the name <code>bar</code>, and the chart painted over the buttons</td><td>opening the page in a browser</td></tr>
+<tr><td>🐧 <b>The wrong Bash</b></td><td>seven red tests on Windows</td><td><code>bash</code> there starts another system than Git Bash</td><td>running the tests on Windows</td></tr>
+</table>
 
 The full stories: [incident reports](incident-reports/README.md)
 
@@ -81,24 +84,26 @@ after the crash, every request that got an answer has to be there.
 
 ## 💬 What I Asked, What Changed
 
-| What I asked for | What changed |
-|---|---|
-| more than the guide describes | signatures, forwarding, custom replies and the drill |
-| the coding rules of [CLAUDE.md](../CLAUDE.md) | three settings, a health page and unused fields were deleted |
-| say openly who did what | [AI assistance](AI_ASSISTANCE.md), with a column for what I have not reviewed |
-| the pattern of my measurement lab | the drill, which found the skipped letter on its first run |
+<table>
+<tr><th width="280" align="left">What I asked for</th><th width="560" align="left">What changed</th></tr>
+<tr><td>more than the guide describes</td><td>signatures, forwarding, custom replies and the drill</td></tr>
+<tr><td>the coding rules of <a href="../CLAUDE.md">CLAUDE.md</a></td><td>three settings, a health page and unused fields were deleted</td></tr>
+<tr><td>say openly who did what</td><td><a href="AI_ASSISTANCE.md">AI assistance</a>, with a column for what I have not reviewed</td></tr>
+<tr><td>the pattern of my measurement lab</td><td>the drill, which found the skipped letter on its first run</td></tr>
+</table>
 
 ## 🏢 If This Were My Company's Infrastructure
 
 It would not be ready. This is the order in which it would have to grow up:
 
-| | Step | The risk it removes |
-|---|---|---|
-| 1 | An account for each person, instead of one shared password | nobody knows who looked at what |
-| 2 | A limit for each sender | one loud sender pushes out all the others |
-| 3 | A rule for personal data: what may be stored, and for how long | customer data in a debugging tool |
-| 4 | A backup, restored once | a backup that nobody has restored is only a hope |
-| 5 | An alarm when nothing arrives any more | silence looks like peace |
+<table>
+<tr><th width="60" align="left">No.</th><th width="390" align="left">Step</th><th width="390" align="left">The risk it removes</th></tr>
+<tr><td>1</td><td>An account for each person, instead of one shared password</td><td>nobody knows who looked at what</td></tr>
+<tr><td>2</td><td>A limit for each sender</td><td>one loud sender pushes out all the others</td></tr>
+<tr><td>3</td><td>A rule for personal data: what may be stored, and for how long</td><td>customer data in a debugging tool</td></tr>
+<tr><td>4</td><td>A backup, restored once</td><td>a backup that nobody has restored is only a hope</td></tr>
+<tr><td>5</td><td>An alarm when nothing arrives any more</td><td>silence looks like peace</td></tr>
+</table>
 
 ## 🎒 Things Worth Knowing Before Starting
 

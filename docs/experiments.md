@@ -12,16 +12,17 @@ uv run python experiments/raw_bytes.py
 
 Eight harmless bodies were signed, parsed, written again with Python and checked:
 
-| Body | Signature afterwards |
-|---|---|
-| spaces as Python writes them | ok |
-| accent sent as `\u00e9` | ok |
-| no spaces, as JavaScript writes it | broken |
-| indented by hand | broken |
-| price with two decimals, `10.00` | broken |
-| accent sent as `é` | broken |
-| large number as `1E5` | broken |
-| slash sent as `\/` | broken |
+<table>
+<tr><th width="280" align="left">Body</th><th width="560" align="left">Signature afterwards</th></tr>
+<tr><td>spaces as Python writes them</td><td>ok</td></tr>
+<tr><td>accent sent as <code>\u00e9</code></td><td>ok</td></tr>
+<tr><td>no spaces, as JavaScript writes it</td><td>broken</td></tr>
+<tr><td>indented by hand</td><td>broken</td></tr>
+<tr><td>price with two decimals, <code>10.00</code></td><td>broken</td></tr>
+<tr><td>accent sent as <code>é</code></td><td>broken</td></tr>
+<tr><td>large number as <code>1E5</code></td><td>broken</td></tr>
+<tr><td>slash sent as <code>\/</code></td><td>broken</td></tr>
+</table>
 
 **Answer.** No. Only 2 of 8 survive. The meaning is the same, but the bytes are not, and the signature only
 knows bytes. A [test](../tests/test_experiments.py) keeps this table true.
@@ -37,10 +38,11 @@ inspector tries whether different spacing would explain it.
 uv run python experiments/publish_order.py
 ```
 
-| 1,000 requests at once | Announced after a newer one, without the lock | With the lock |
-|---|---|---|
-| as it is | 0 | 0 |
-| each storing thread held up for 0 to 2 ms | 549 | 0 |
+<table>
+<tr><th width="180" align="left">1,000 requests at once</th><th width="330" align="left">Announced after a newer one, without the lock</th><th width="330" align="left">With the lock</th></tr>
+<tr><td>as it is</td><td>0</td><td>0</td></tr>
+<tr><td>each storing thread held up for 0 to 2 ms</td><td>549</td><td>0</td></tr>
+</table>
 
 **Answer.** On a quiet computer the wrong order never happened. 20,000 further requests did not show it
 either. As soon as threads are held up, which a busy computer does without asking, about half of the requests
