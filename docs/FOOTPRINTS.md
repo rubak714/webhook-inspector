@@ -94,7 +94,7 @@ It would not be ready. This is the order in which it would have to grow up:
 
 | | Step | The risk it removes |
 |---|---|---|
-| 1 | A login in front of everything except the hook URLs | strangers create inspectors |
+| 1 | An account for each person, instead of one shared password | nobody knows who looked at what |
 | 2 | A limit for each sender | one loud sender pushes out all the others |
 | 3 | A rule for personal data: what may be stored, and for how long | customer data in a debugging tool |
 | 4 | A backup, restored once | a backup that nobody has restored is only a hope |

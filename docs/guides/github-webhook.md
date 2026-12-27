@@ -16,13 +16,14 @@ cloudflared tunnel --url http://localhost:8000
 It prints an address such as `https://some-words.trycloudflare.com`. In a second terminal:
 
 ```bash
-WI_PUBLIC_URL=https://some-words.trycloudflare.com uv run webhook-inspector serve
+WI_PASSWORD=choose-one WI_PUBLIC_URL=https://some-words.trycloudflare.com uv run webhook-inspector serve
 ```
 
-In PowerShell, set the variable first: `$env:WI_PUBLIC_URL = "https://some-words.trycloudflare.com"`
+In PowerShell, set both variables first, for example `$env:WI_PASSWORD = "choose-one"`.
 
 > [!WARNING]
-> While the tunnel is open, everybody with the address can create an inspector. Close it afterwards.
+> While the tunnel is open, the whole internet can reach the inspector. The password stops strangers from
+> creating inspectors. The browser asks for it, and the user name can be anything. Close the tunnel afterwards.
 
 ## 2. Create the webhook on GitHub
 

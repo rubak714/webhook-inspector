@@ -2,7 +2,8 @@
 
 | Limit | What it means | What real use would need |
 |---|---|---|
-| No login and no rate limit | whoever reaches the home page can create inspectors and fill the disk | a login or a proxy in front |
+| No user accounts | one password for everybody who creates inspectors, and none at all if it is not set | a real login |
+| No rate limit | whoever has a hook URL can send as much as they like | a limit in a proxy in front |
 | One process | several workers would not hear about each other's requests | a message service such as Redis |
 | A power cut | the last moments before it can be lost. A killed process loses nothing, that is tested | `PRAGMA synchronous = FULL`, and it gets slower |
 | Bodies above 1 MB | refused with 413 and not stored, not even in part | a higher `max_body_bytes` in `config.py` |
