@@ -255,7 +255,9 @@ def signatures(server: Server) -> tuple[str, str, bool]:
 
 
 def write(rows: list[tuple[str, str, bool]]) -> None:
-    table = "\n".join(["| Test | Result |", "|---|---|"] + [f"| {n} | {r} |" for n, r, _ in rows])
+    head = '<tr><th width="280" align="left">Test</th><th width="560" align="left">Result</th></tr>'
+    lines = [f"<tr><td>{name}</td><td>{result}</td></tr>" for name, result, _ in rows]
+    table = "\n".join(["<table>", head, *lines, "</table>"])
     for name in ("README.md", "docs/results.md"):
         path = ROOT / name
         before, _, rest = path.read_text(encoding="utf-8").partition("<!-- drill:start -->")
